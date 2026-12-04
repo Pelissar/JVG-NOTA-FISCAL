@@ -105,3 +105,34 @@ textarea { resize: vertical; }
   .section-heading { gap: 8px; }
   input, select, textarea { font-size: 1rem; }
 }
+
+.sale-followup:has(button:not([hidden])) { display: flex; flex-wrap: wrap; gap: 10px; margin: -6px 0 20px; }
+.sale-history-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+#saleSearch { margin-bottom: 12px; }
+#historyStatus:not(:empty) { padding-block: 6px 12px; }
+.sale-entry {
+  display: flex; justify-content: space-between; gap: 12px; align-items: center;
+  width: 100%; padding: 12px 2px; text-align: left; background: white;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--ink);
+}
+.sale-entry:hover { background: var(--pale); }
+.sale-entry-main, .sale-entry-amount { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.sale-entry small { color: var(--muted); font-weight: 400; }
+.sale-entry-amount { text-align: right; font-variant-numeric: tabular-nums; }
+#moreSales { margin-top: 14px; }
+.sale-dialog {
+  width: min(530px, calc(100vw - 24px)); padding: 0; max-height: calc(100dvh - 32px);
+  color: var(--ink); border: 1px solid var(--line); border-radius: 12px; overscroll-behavior: contain;
+}
+.sale-dialog::backdrop { background: rgb(13 35 37 / 55%); }
+.sale-dialog .card-heading { position: sticky; top: 0; background: white; }
+.sale-facts { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 18px; margin: 0 0 20px; }
+.sale-facts dt, .sale-lines small { color: var(--muted); font-size: .85rem; }
+.sale-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.sale-lines { list-style: none; margin: 8px 0 18px; padding: 0; }
+.sale-lines li { display: flex; justify-content: space-between; align-items: start; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sale-lines strong, .sale-lines small { display: block; overflow-wrap: anywhere; }
+.sale-lines b { white-space: nowrap; }
+.sale-totals { padding: 12px; background: var(--pale); border-radius: 6px; }
+.sale-totals dd:last-child { color: var(--accent); font-weight: 750; }
+.sale-notes { white-space: pre-wrap; overflow-wrap: anywhere; }

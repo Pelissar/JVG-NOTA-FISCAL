@@ -11,7 +11,9 @@ export function isConfigured(): boolean {
   return !!runtime.supabaseUrl && !!runtime.supabaseSecretKey;
 }
 
-export async function dbRequest<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+export async function dbRequest<T = unknown>(
+  path: string, init: RequestInit = {}, validationMessage?: (error: unknown) => string | undefined,
+): Promise<T> {
   const runtime = jvgRuntime();
   const secret = runtime.supabaseSecretKey;
   if (!runtime.supabaseUrl) throw new JvgBackendError("URL do Supabase ainda não configurada.", 503);
@@ -30,6 +32,8 @@ export async function dbRequest<T = unknown>(path: string, init: RequestInit = {
   let parsed: unknown;
   try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
   if (!response.ok) {
+    const message = validationMessage?.(parsed);
+    if (message) throw new JvgBackendError(message, 422);
     const detail = (parsed && typeof parsed === "object" && "message" in parsed) ? String(parsed.message) : "Erro de acesso ao banco.";
     // Nao devolver detalhes de infraestrutura ou informacoes do provedor ao navegador.
     if (response.status === 409 || detail.toLowerCase().includes("duplicate key"))

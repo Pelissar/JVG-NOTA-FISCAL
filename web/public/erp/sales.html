@@ -17,8 +17,13 @@
   <main class="workspace">
     <div class="page-heading"><h1>Vendas</h1><p>Registre produtos e serviços e acompanhe as vendas da sua empresa.</p></div>
     <div id="notice" class="notice" role="status">Carregando catálogo e vendas…</div>
+    <div class="sale-followup">
+      <button type="button" id="retryCatalog" class="secondary" hidden>Recarregar catálogo</button>
+      <button type="button" id="viewConfirmed" class="secondary" hidden>Ver venda confirmada</button>
+      <button type="button" id="newSale" class="primary" hidden>Iniciar outra venda</button>
+    </div>
     <div class="columns">
-      <section class="card"><div class="card-heading"><h2>Nova venda</h2></div>
+      <section class="card"><div class="card-heading"><h2 id="saleFormTitle">Nova venda</h2></div>
         <form id="saleForm">
           <fieldset id="saleFields" disabled>
             <div class="card-body">
@@ -31,8 +36,32 @@
           </fieldset>
         </form>
       </section>
-      <aside><section class="card"><div class="card-heading"><h2>Vendas recentes</h2></div><div id="sales" class="card-body history">Carregando histórico…</div></section></aside>
+      <aside>
+        <section class="card" aria-labelledby="historyHeading">
+          <div class="card-heading sale-history-heading"><h2 id="historyHeading">Vendas recentes</h2><button type="button" id="refreshSales" class="secondary">Atualizar</button></div>
+          <div class="card-body history">
+            <label>Buscar nas últimas 200 vendas<input type="search" id="saleSearch" placeholder="Nome do cliente ou referência" autocomplete="off" disabled></label>
+            <p id="historyStatus" role="status"></p>
+            <div id="sales"></div>
+            <button type="button" class="secondary" id="moreSales" hidden>Mostrar mais vendas</button>
+          </div>
+        </section>
+      </aside>
     </div>
   </main>
+  <template id="saleLineTemplate">
+    <div class="sale-row">
+      <label>Item<select class="item" required><option value="">Selecione</option></select></label>
+      <label>Quantidade<input class="quantity" type="number" min="0.001" max="999999" step="0.001" value="1" required></label>
+      <label>Preço (R$)<input class="price" type="number" min="0" max="999999999" step="0.01" required></label>
+      <button class="remove" type="button">Remover</button>
+    </div>
+  </template>
+  <dialog id="saleDetails" class="sale-dialog" aria-labelledby="saleDetailTitle">
+    <div class="card-heading sale-history-heading">
+      <h2 id="saleDetailTitle">Detalhes da venda</h2><button id="closeSale" class="secondary" type="button" autofocus>Fechar</button>
+    </div>
+    <div class="card-body" id="saleDetailBody" aria-live="polite"></div>
+  </dialog>
 </body>
 </html>
