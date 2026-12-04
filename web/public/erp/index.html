@@ -8,7 +8,7 @@
   <title>JVG Nota Fiscal · Painel</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./responsive.css">
-  <script defer src="./app.js"></script>
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -75,7 +75,7 @@
       <footer class="footer"><span>© 2026 JVG Nota Fiscal</span><span>Homologação Focus · sem valor fiscal · produção desligada</span></footer>
     </div>
   </div>
-  <div id="modalRoot"></div>
+  <dialog id="modalRoot" class="modal-backdrop" aria-labelledby="modalTitle"></dialog>
   <datalist id="productCfopOptions"></datalist>
   <div id="toastRoot" aria-live="polite"></div>
 </body>
