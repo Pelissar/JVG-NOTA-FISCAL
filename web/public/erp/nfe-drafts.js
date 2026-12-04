@@ -2,6 +2,8 @@
   'use strict';
 
   var state = { products: [], clients: [], drafts: [], ready: false };
+  var pendingFocus = new Set();
+  var inspection = 0;
   var status = document.getElementById('status');
   var form = document.getElementById('draftForm');
   var items = document.getElementById('items');
@@ -15,7 +17,7 @@
 
   async function api(endpoint, options) {
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 15000);
+    var timer = setTimeout(function () { controller.abort(); }, endpoint === '/api/fiscal/nfe-transmit' ? 30000 : 15000);
     try {
       var response = await fetch(endpoint, Object.assign({
         credentials: 'same-origin', cache: 'no-store',
@@ -25,10 +27,13 @@
         window.location.replace('/login');
         throw new Error('Faça login novamente.');
       }
-      if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
+      if (!response.ok || data.ok === false) {
+        var reason = Array.isArray(data.blockers) ? data.blockers.join(' · ') : '';
+        throw new Error(data.error || reason || data.message || 'Não foi possível concluir a operação.');
+      }
       return data;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('O servidor não respondeu em 15 segundos. Tente novamente.');
+      if (error.name === 'AbortError') throw new Error('O servidor demorou a responder. Confira o histórico antes de repetir a operação.');
       throw error;
     } finally {
       clearTimeout(timer);
@@ -63,7 +68,7 @@
       '<label class="field"><span>Preço (R$) *</span><input class="price" type="number" min="0" max="999999.99" step="0.01" required></label>' +
       '<label class="field"><span>CFOP</span><input class="cfop" maxlength="4" inputmode="numeric" list="cfopOptions" placeholder="Ex.: 5102"></label>' +
       '<label class="field"><span>CSOSN</span><input class="csosn" maxlength="3" inputmode="numeric" placeholder="Ex.: 102"></label>' +
-      '<button type="button" class="remove-item" aria-label="Remover este produto" title="Remover produto">×</button>';
+      '<button type="button" class="remove-item" aria-label="Remover este produto" title="Remover produto">Remover</button>';
     var select = row.querySelector('.product');
     select.append(option('', 'Selecione'));
     state.products.filter(function (p) { return p.active; }).forEach(function (p) {
@@ -111,7 +116,7 @@
     target.replaceChildren();
     if (!state.drafts.length) {
       var empty = document.createElement('p');
-      empty.textContent = 'Nenhum rascunho salvo. Prepare o primeiro à esquerda.';
+      empty.textContent = 'Nenhuma nota salva para esta empresa.';
       target.append(empty);
       return;
     }
@@ -121,11 +126,12 @@
       var name = document.createElement('strong');
       name.textContent = draft.recipientName;
       var date = document.createElement('small');
-      date.textContent = draft.itemsCount + ' produto(s) · ' + new Date(draft.createdAt).toLocaleString('pt-BR');
+      date.textContent = draft.itemsCount + (draft.itemsCount === 1 ? ' produto · ' : ' produtos · ') + new Date(draft.createdAt).toLocaleString('pt-BR');
       var foot = document.createElement('div');
       var price = document.createElement('b');
       price.textContent = money.format(draft.totalCents / 100);
       var badge = document.createElement('span');
+      badge.dataset.status = draft.status;
       badge.textContent = statusLabel(draft.status);
       foot.append(price, badge);
       const preview = document.createElement('small');
@@ -167,29 +173,40 @@
   }
 
   async function runFocus(id, action, extra) {
-    report(action === 'cancel' ? 'Cancelando na Focus...' : 'Consultando a Focus...');
+    if (pendingFocus.has(id)) return;
+    if (action === 'cancel' && (!extra || extra.justificativa.trim().length < 15)) {
+      report('Informe uma justificativa de pelo menos 15 caracteres.', 'error');
+      return;
+    }
+    pendingFocus.add(id);
+    document.querySelectorAll('#draftDetails .draft-actions button').forEach(function (button) { button.disabled = true; });
+    report(action === 'cancel' ? 'Solicitando cancelamento…' : action === 'transmit' ? 'Enviando NF-e de homologação…' : 'Consultando a Focus…');
     try {
       var result = await api('/api/fiscal/nfe-transmit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign({ id: id, action: action }, extra || {})),
       });
-      await refreshHistory();
-      await inspectDraft(id);
-      var blockers = Array.isArray(result.blockers) ? result.blockers.join(' ') : '';
-      report(result.message || blockers || 'Situação atualizada.');
+      report(result.message || 'Situação atualizada.');
     } catch (error) {
       report(error.message, 'error');
-      await inspectDraft(id);
+    } finally {
+      pendingFocus.delete(id);
+      if (document.getElementById('draftDetails').dataset.id === id) await inspectDraft(id);
+      try { await refreshHistory(); } catch { document.getElementById('history').textContent = 'Histórico indisponível. Atualize a página para consultar.'; }
     }
   }
 
   async function inspectDraft(id) {
     var target = document.getElementById('draftDetails');
+    var current = ++inspection;
+    target.dataset.id = id;
+    target.hidden = false;
     target.replaceChildren();
     appendLine(target, 'p', 'Buscando detalhes do rascunho...');
     try {
       var response = await api('/api/fiscal/nfe-drafts?id=' + encodeURIComponent(id));
+      if (current !== inspection) return;
       var draft = response.draft;
       if (!draft || !draft.id) throw new Error('Resposta fiscal inesperada. Consulte o suporte.');
       target.replaceChildren();
@@ -210,7 +227,7 @@
         blockers.forEach(function (issue) { appendLine(blockList, 'li', String(issue)); });
         target.append(blockList);
       } else {
-        appendLine(target, 'p', 'Nenhum bloqueio estrutural. A nota pode ir para a Focus em homologação.');
+        appendLine(target, 'p', 'Nenhum bloqueio estrutural encontrado.');
       }
       var documentReview = draft.documentReview || {};
       if (Array.isArray(documentReview.checks)) {
@@ -241,21 +258,25 @@
       var actions = document.createElement('div');
       actions.className = 'draft-actions';
       if (draft.readyToTransmit) actions.append(actionButton('Transmitir em homologação', function () { runFocus(draft.id, 'transmit'); }));
-      if (draft.status === 'processing' || draft.status === 'authorized' || draft.status === 'rejected') {
+      if (draft.transmissionEnabled && ['processing', 'authorized', 'rejected'].includes(draft.status)) {
         actions.append(actionButton('Atualizar situação', function () { runFocus(draft.id, 'sync'); }));
       }
-      if (draft.status === 'authorized') {
+      if (draft.transmissionEnabled && draft.status === 'authorized') {
         var reason = document.createElement('input');
         reason.className = 'cancel-reason';
         reason.maxLength = 255;
+        reason.setAttribute('aria-label', 'Justificativa do cancelamento');
         reason.placeholder = 'Justificativa do cancelamento (15 a 255 caracteres)';
         actions.append(reason);
         actions.append(actionButton('Cancelar NF-e', function () { runFocus(draft.id, 'cancel', { justificativa: reason.value }); }));
       }
+      actions.querySelectorAll('button').forEach(function (button) { button.disabled = pendingFocus.has(id); });
       target.append(actions);
       target.hidden = false;
-      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest' });
     } catch (error) {
+      if (current !== inspection) return;
       target.replaceChildren();
       appendLine(target, 'p', 'Falha na consulta: ' + error.message);
       target.hidden = false;
@@ -283,12 +304,16 @@
           options.append(option(record.code, record.customLabel || record.title));
         });
       } catch { /* campo livre continua disponível */ }
-      await refreshHistory();
-      state.ready = state.products.some(function (p) { return p.active; }) &&
+      try { await refreshHistory(); } catch { document.getElementById('history').textContent = 'Não foi possível carregar o histórico.'; }
+      state.ready = data.canWrite === true && data.nfeSupported === true && state.products.some(function (p) { return p.active; }) &&
         state.clients.some(function (c) { return c.active && c.type !== 'EXT'; });
       saveButton.disabled = !state.ready;
-      report(state.ready ?
-        'Conectado. Salve o rascunho e transmita em homologação quando não houver bloqueio. Sem valor fiscal.' :
+      document.getElementById('draftFields').disabled = !state.ready;
+      var selected = new URLSearchParams(window.location.search).get('id');
+      if (selected) await inspectDraft(selected);
+      report(!data.canWrite ? 'Seu perfil permite consultar as notas e seus detalhes.' : !data.nfeSupported ?
+        'Confira o cadastro da empresa em Configurações. O rascunho requer NF-e e Simples Nacional (CRT 1).' : state.ready ?
+        'Preencha a operação, escolha o destinatário e adicione os produtos.' :
         'Cadastre pelo menos um produto e um cliente ativos no ERP para preparar a NF-e.', state.ready ? '' : 'info');
     } catch (error) {
       report('Falha ao carregar a central fiscal: ' + error.message + ' Volte ao ERP ou recarregue esta página.', 'error');
@@ -299,11 +324,12 @@
   document.getElementById('addItem').addEventListener('click', addItem);
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
-    if (!state.ready) return;
+    if (!state.ready || saveButton.disabled) return;
     saveButton.disabled = true;
     saveButton.textContent = 'Salvando...';
+    document.getElementById('draftFields').disabled = true;
     try {
-      var result = await api('/api/fiscal/nfe-drafts', {
+      await api('/api/fiscal/nfe-drafts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nature: form.elements.namedItem('nature').value.trim(),
@@ -314,13 +340,18 @@
       form.reset();
       items.replaceChildren();
       addItem();
-      await refreshHistory();
-      report('Rascunho salvo. Abra a nota para transmitir em homologação se não houver bloqueio.');
+      try {
+        await refreshHistory();
+        report('Rascunho salvo. Abra os detalhes para conferir a nota.');
+      } catch {
+        report('Rascunho salvo. Atualize a página para consultar o histórico.', 'info');
+      }
     } catch (error) {
       report('Não foi possível salvar: ' + error.message, 'error');
     } finally {
       saveButton.disabled = !state.ready;
-      saveButton.textContent = 'Salvar rascunho NF-e';
+      document.getElementById('draftFields').disabled = !state.ready;
+      saveButton.textContent = 'Salvar rascunho';
     }
   });
 

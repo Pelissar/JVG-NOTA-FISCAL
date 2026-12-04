@@ -4,6 +4,8 @@ on:
     branches:
       - main
       - feature/erp-vendas-estoque-financeiro
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,8 +27,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Validate ERP tests
-        run: pnpm test:erp
-      - name: Validate JavaScript syntax
-        run: node --check public/erp/sales.js
+        run: pnpm test
+      - name: Validate lint
+        run: pnpm lint
       - name: Compile production application
         run: pnpm build

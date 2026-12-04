@@ -1,3 +1,7 @@
+a.quick-card, a.module-card { text-decoration: none; color: inherit; }
+.session-exit { color: #205b52; font-size: 13px; font-weight: 700; padding: 9px; }
+.workspace-avatar svg { width: 19px; height: 19px; }
+button:disabled { cursor: not-allowed; opacity: .62; }
 /* Layout adaptável para notebooks, telas baixas, tablets e celulares. */
 html, body { width: 100%; height: 100%; max-width: 100%; overflow: hidden; }
 .app-shell, .main-column, .topbar-left, .topbar-right, .breadcrumbs, .content, .panel, .banner-text { min-width: 0; }
@@ -97,3 +101,46 @@ html, body { width: 100%; height: 100%; max-width: 100%; overflow: hidden; }
   .modal-head { padding-top: 12px; padding-bottom: 12px; }
   .modal-footer { padding-top: 10px; padding-bottom: 10px; }
 }
+
+dialog.modal-backdrop {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  backdrop-filter: none;
+}
+dialog.modal-backdrop:not([open]) { display: none; }
+dialog.modal-backdrop::backdrop { background: rgb(9 24 38 / 64%); }
+.modal .form-section {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding-top: 15px;
+  border-top: 1px solid #d9e7e3;
+  color: #21524a;
+  font-size: .95rem;
+}
+.modal .form-section:first-child { padding-top: 0; border-top: 0; }
+.modal-head h2 { font-family: "DM Sans", "Segoe UI", sans-serif; }
+.modal .field label { color: #344f55; font-size: .82rem; }
+.modal .field small, .modal-head p, .modal-footer small { color: #526970; }
+.modal .field small { font-size: .75rem; line-height: 1.5; }
+.modal .field input, .modal .field select { min-height: 42px; font-size: .9rem; border-color: #bacdc7; }
+.form-status { margin: 0; padding: 10px 22px; background: #edf6f1; color: #215c4b; font-size: .85rem; line-height: 1.5; }
+.form-status.error, .refresh-warning { background: #fff1e7; color: #813f24; }
+.refresh-warning button { display: block; margin-top: 8px; }
+@media (max-width: 560px) {
+  .modal .field input, .modal .field select { font-size: 1rem; }
+  .form-status { padding-inline: 12px; }
+}
+
+.setup-models { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 14px; border: 1px solid #d5e1df; border-radius: 8px; }
+.setup-models legend, .setup-title { font-size: 1rem; font-weight: 700; }
+.setup-models label { display: inline-flex; gap: 8px; align-items: center; margin: 4px 18px 4px 0; min-height: 36px; }
+.setup-models input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #096653; }
+.setup-title { margin: 18px 0 6px; }
+.setup-steps { padding-left: 20px; line-height: 1.55; }
+.setup-steps li + li { margin-top: 5px; }

@@ -1,6 +1,7 @@
 import { getJvgUser } from "../../../jvg-auth";
 import { apiJson, getPlatformRole, getSiteAccount, isConfigured, safeError } from "../../../../lib/jvg-backend";
 import { checkFocusHomologacaoToken } from "../../../../lib/focus/client";
+import { companyCredential } from "../../../../lib/focus/company-credential";
 import { focusRuntimeEnv } from "../../../../lib/focus/runtime-env";
 
 export const dynamic = "force-dynamic";
@@ -17,24 +18,11 @@ export async function GET() {
     const account = await getSiteAccount(user);
     if (!account) return apiJson({ status: "needs_company" }, 403);
 
-    const pilotCompany = focusRuntimeEnv("JVG_FOCUS_PILOT_COMPANY_ID");
-    if (!pilotCompany) {
-      return apiJson({ status: "waiting_focus_company_id", currentCompanyId: account.company_id,
-        environment: "homologacao", emissionEnabled: false });
-    }
-    if (pilotCompany !== account.company_id) {
-      // Revela apenas o id da propria empresa autenticada, nunca o id configurado
-      // no segredo do servidor (que poderia pertencer a outro cliente).
-      return apiJson({ status: "focus_not_enabled_for_company", currentCompanyId: account.company_id,
-        environment: "homologacao", emissionEnabled: false }, 403);
-    }
+    const credential = companyCredential(account.company_id, focusRuntimeEnv);
+    if (!credential) return apiJson({ status: "focus_not_enabled_for_company", currentCompanyId: account.company_id,
+      environment: "homologacao", emissionEnabled: false });
 
-    const token = focusRuntimeEnv("JVG_FOCUS_HOMOLOGACAO_TOKEN");
-    if (!token) {
-      return apiJson({ status: "waiting_focus_token", environment: "homologacao", emissionEnabled: false });
-    }
-
-    const result = await checkFocusHomologacaoToken(token);
+    const result = await checkFocusHomologacaoToken(credential.token);
     return apiJson({ status: result, environment: "homologacao", emissionEnabled: false });
   } catch (error) {
     return safeError(error);

@@ -41,7 +41,7 @@ export default function Home() {
             <aside className={styles.previewSide}><b>▦ &nbsp; Visão geral</b><span>⬡ &nbsp; Produtos</span><span>◉ &nbsp; Clientes</span><span>▤ &nbsp; Notas fiscais</span><span>⌁ &nbsp; Estoque</span><span>◫ &nbsp; Relatórios</span></aside>
             <div className={styles.previewContent}><small className={styles.previewCaption}>VISÃO GERAL <em>AMBIENTE PILOTO</em></small><h3>Seu negócio em um só lugar ✦</h3>
               <div className={styles.stats}><div><small>Produtos</small><strong>SKU</strong><span>Cadastro fiscal</span></div><div><small>Clientes</small><strong>CPF/CNPJ</strong><span>Dados reais</span></div><div><small>Serviços</small><strong>NBS</strong><span>Catálogo</span></div></div>
-              <div className={styles.chart}><div><b>Fluxo de trabalho</b><small>Estrutura do produto</small></div><div className={styles.workflow}><span>Cadastros</span><span>Estoque</span><span>Rascunho fiscal</span></div><div className={styles.axis}><span>Sem dados demonstrativos</span><span>Emissão em homologação pendente</span></div></div>
+              <div className={styles.chart}><div><b>Fluxo de trabalho</b><small>Estrutura do produto</small></div><div className={styles.workflow}><span>Cadastros</span><span>Estoque</span><span>Rascunho fiscal</span></div><div className={styles.axis}><span>Sem dados demonstrativos</span><span>NF-e de teste pela Focus</span></div></div>
             </div>
           </div>
         </div>
@@ -58,14 +58,14 @@ export default function Home() {
 
     <section className={styles.darkSection} id="modulos"><div className={styles.container}>
       <div className={styles.modelsIntro}><div><small className={styles.kicker}>CENTRAL FISCAL</small><h2>NF-e modelo 55.<br/><em>No fluxo da operação.</em></h2></div><p>Cadastro, estoque, venda e nota no mesmo painel. A transmissão atual é de homologação, pela Focus, e não gera documento com valor fiscal.</p></div>
-      <div className={styles.models}>{models.map(m=><article key={m.name} className={styles.model}><div className={styles.modelTop}><span>↗</span><small>{m.number}</small></div><h3>{m.name}</h3><p>{m.description}</p><div>Integração planejada <span>○</span></div></article>)}</div>
+      <div className={styles.models}>{models.map(m=><article key={m.name} className={styles.model}><div className={styles.modelTop}><span>↗</span><small>{m.number}</small></div><h3>{m.name}</h3><p>{m.description}</p><div>{m.name === "NF-e" ? "Disponível em homologação" : "Integração planejada"} <span aria-hidden="true">{m.name === "NF-e" ? "●" : "○"}</span></div></article>)}</div>
     </div></section>
 
     <section className={styles.journey} id="jornada"><div className={styles.container}><div className={styles.journeyGrid}>
-      <div><small className={styles.kicker}>COMO FUNCIONA</small><h2>Do pedido<br/><em>à NF-e de teste.</em></h2><p>Organize a empresa, confirme a venda e transmita a NF-e em homologação. A nota de produção só entra quando o certificado e o ambiente estiverem liberados.</p><Link href="/login" className={styles.primaryButton}>Acessar minha conta →</Link></div>
+      <div><small className={styles.kicker}>COMO FUNCIONA</small><h2>Do pedido<br/><em>à NF-e de teste.</em></h2><p>Escolha o regime e os documentos do estabelecimento. Para operações de mercadorias do Simples Nacional com CRT 1, o sistema oferece testes de NF-e com a credencial própria da empresa.</p><Link href="/login" className={styles.primaryButton}>Acessar minha conta →</Link></div>
       <div className={styles.steps}><div><b>01</b><span><strong>Acesse sua conta</strong><small>Área de gestão protegida por autenticação.</small></span></div><div><b>02</b><span><strong>Configure sua empresa</strong><small>Cadastre produtos, clientes, serviços e dados fiscais.</small></span></div><div><b>03</b><span><strong>Prepare a operação fiscal</strong><small>Validação em homologação antes da emissão real.</small></span></div></div>
     </div></div></section>
 
-    <footer className={styles.footer}><div className={styles.container}><div className={styles.footerMain}><div><strong>JVG<span>.</span> NOTA FISCAL</strong><p>ERP fiscal para a operação da empresa.</p></div><div><Link href="/login">Entrar</Link><a href="#solucao">Solução</a><a href="#modulos">Módulos</a></div></div><small>© 2026 JVG Nota Fiscal · Homologação Focus sem valor fiscal. Produção desligada.</small></div></footer>
+    <footer className={styles.footer}><div className={styles.container}><div className={styles.footerMain}><div><strong>JVG<span>.</span> NOTA FISCAL</strong><p>ERP fiscal para a operação da empresa.</p></div><div><Link href="/login">Entrar</Link><a href="/guia-implantacao-fiscal.pdf" download>Guia de implantação (PDF)</a><a href="#modulos">Módulos</a></div></div><small>© 2026 JVG Nota Fiscal · Homologação Focus sem valor fiscal. Produção desligada.</small></div></footer>
   </main>;
 }

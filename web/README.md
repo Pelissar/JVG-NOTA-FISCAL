@@ -55,17 +55,21 @@ No painel web, vá em **Configurações → Editar empresa** para informar CNPJ,
 
 O CNPJ aceita os formatos numérico e alfanumérico em vigor desde julho de 2026, com validação de dígitos verificadores pela regra da Receita Federal (ASCII - 48, módulo 11). O sistema permite **rascunhos incompletos**, mas a transmissão só segue quando o emitente, o destinatário e os itens passam na checagem estrutural.
 
-**Estado fiscal:** `POST /api/fiscal/nfe-transmit` envia a NF-e somente para `https://homologacao.focusnfe.com.br`, para a empresa piloto, com o token no servidor. Produção não é chamada. A resposta da Focus é gravada no Supabase.
+### Implantação por estabelecimento
 
-### Focus NFe — passo de homologação
+1. Antes de publicar esta versão sobre uma instalação existente, aplique a migração `20261204095614_company_fiscal_setup.sql` após as anteriores. Ela mantém o regime gravado e a seleção de NF-e dos cadastros existentes. Confira esses dados com o contador, pois a versão anterior preenchia o regime automaticamente.
+2. Em **Configurações**, o proprietário ou administrador seleciona o enquadramento e todos os documentos necessários. Uma conta nova pode aguardar a orientação do contador. A sessão usa o primeiro vínculo ativo do usuário. A implantação de outra filial requer seu próprio cadastro e vínculo de acesso.
+3. Entregue o [guia preenchível](public/guia-implantacao-fiscal.pdf) à empresa e ao escritório. NFC-e, NFS-e, CT-e, MDF-e e documentos setoriais aparecem no planejamento. A emissão implementada é a NF-e de mercadorias em homologação, no Simples Nacional com CRT 1.
 
-1. No painel da Focus, cadastre o CNPJ real da empresa, envie o certificado A1 com senha por conexão segura e habilite NF-e em homologação. Confira IE, credenciamento, série e próxima numeração com o contador.
-2. Configure as duas variáveis `JVG_FOCUS_*` acima no painel da Netlify, no ambiente Production. **Se o plano permitir separar escopos**, use apenas **Functions** para o token; a compilação não precisa conhecê-lo. Em planos sem controle de escopo, mantenha os valores nas variáveis privadas da Netlify. Não coloque token ou certificado no GitHub.
-3. Somente o administrador da plataforma pode consultar `GET /api/focus/status`, após login e com vínculo à empresa piloto. `token_valid` significa somente autenticação aceita na consulta de uma referência inexistente: **não comprova certificado, autorização SEFAZ ou prontidão fiscal**.
-   O botão de diagnóstico e o nome do fornecedor foram retirados do painel comum e da central fiscal. Os dados de diagnóstico ficam restritos à administração; o UUID de outra empresa e o token não são revelados.
-4. Próxima fase: cadastro fiscal completo de emitente/destinatário/produtos, motor de validações e NF-e de teste com referência idempotente, depois consulta de resultado, XML, DANFE e eventos.
+### Credencial de homologação da Focus
 
-Esse endpoint de validação não emite, cancela nem altera documentos. A emissão de homologação fica em POST /api/fiscal/nfe-transmit. O token é exclusivo da empresa piloto; cada empresa comercial precisará de credenciais próprias.
+No painel da Focus, o responsável cadastra o emitente com seu CNPJ e configura certificado, credenciamento e numeração de teste. Use um token de homologação específico desse emitente.
+
+Na configuração privada das Functions na Netlify, use o nome `JVG_FOCUS_HOMOLOG_<UUID>`. Substitua `<UUID>` pelo ID de `jvg_companies`, em maiúsculas e sem os hífens. O valor é um objeto JSON com os campos `cnpj` (14 caracteres sem pontuação, letras maiúsculas) e `token`. O servidor escolhe a variável pelo vínculo da sessão e confere o CNPJ antes de enviar. Mantenha tokens e certificados fora dos arquivos, logs e variáveis públicas. Publique novamente o ambiente de teste após configurar o segredo.
+
+A configuração anterior continua disponível exclusivamente para o UUID definido em `JVG_FOCUS_PILOT_COMPANY_ID`. A configuração individual tem precedência. Uma configuração individual inválida bloqueia o uso da credencial.
+
+A rota administrativa `GET /api/focus/status` consulta a autenticação na Focus para o estabelecimento vinculado. Para validar o fluxo fiscal, transmita um caso de teste em homologação e confira o XML, a resposta do autorizador e o DANFE com o contador. A aplicação só envia ao endereço de homologação. A implantação desta versão não habilita emissão real.
 
 Leia também o [README da raiz](../README.md) para o procedimento de publicação na Netlify.
 
@@ -73,8 +77,8 @@ Leia também o [README da raiz](../README.md) para o procedimento de publicaçã
 
 - A rota `/` é uma página pública de apresentação. O botão de entrada abre `/login`.
 - O `proxy.ts` (Next.js 16) exige sessão Supabase válida nas rotas `/erp/*`. A tela de gestão é privativa; os endpoints de API têm **suas próprias validações de autenticação e autorização**, independentemente do proxy.
-- O painel possui navegação recolhível para telas estreitas e configurações em duas colunas nas telas largas. Os módulos fiscais ainda não transmitem documentos.
-- `lib/focus/runtime-env.ts` consulta o token e o UUID piloto somente em tempo de execução no servidor, evitando que o compilador os incorpore ao cache Turbopack. **Não desative a verificação de segredos da Netlify** nem coloque `JVG_FOCUS_HOMOLOGACAO_TOKEN` nas variáveis públicas.
+- O painel possui navegação recolhível para telas estreitas e configurações em duas colunas nas telas largas. A preparação de documentos considera o cadastro e as permissões do usuário.
+- `lib/focus/runtime-env.ts` consulta as credenciais do estabelecimento somente em tempo de execução no servidor, evitando que o compilador os incorpore ao cache Turbopack. **Não desative a verificação de segredos da Netlify** nem coloque `JVG_FOCUS_HOMOLOGACAO_TOKEN` nas variáveis públicas.
 - O comando `pnpm build` agora remove automaticamente **apenas** os caches descartáveis `.next/cache/turbopack` e `.netlify/.next/cache/turbopack` após a compilação; eles não são necessários para o site em execução. Isso evita que arquivos `.sst` restaurados de builds antigos sejam incluídos na inspeção da Netlify.
 - Se um deploy ainda acusar segredos em outro cache antigo, use **Deploys → Retry without cache** na Netlify para iniciar uma compilação sem cache. Não é preciso compartilhar credenciais nem desabilitar o scanner de segredos.
 

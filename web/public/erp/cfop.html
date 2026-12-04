@@ -3,36 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#112536">
-  <title>CFOP · Cadastro fiscal · JVG ERP</title>
-  <meta name="description" content="Tabela CFOP oficial com descrições, pesquisa e nomes personalizados por empresa.">
-  <link rel="stylesheet" href="/erp/nfe-drafts.css">
-  <link rel="stylesheet" href="/erp/cfop.css">
-  <script defer src="/erp/cfop.js"></script>
+  <meta name="theme-color" content="#123b3c">
+  <title>Tabela de CFOP · JVG Nota Fiscal</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="./operations.css">
+  <link rel="stylesheet" href="./fiscal-catalog.css">
+  <script type="module" src="./cfop.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">J</span><span><strong>JVG Nota Fiscal</strong><small>CADASTRO FISCAL / CFOP</small></span></div>
-    <div class="header-actions"><span class="environment">TABELA OFICIAL</span><a class="back-button" href="/erp/index.html">← Voltar ao ERP</a></div>
-  </header>
-  <main class="layout">
-    <div class="page-title"><div><div class="eyebrow">CENTRAL FISCAL / CÓDIGO FISCAL DE OPERAÇÕES E PRESTAÇÕES</div><h1>Cadastro de CFOP</h1><p>Consulte a tabela oficial e crie nomes internos que façam sentido para a sua empresa.</p></div><span class="phase" id="total">Carregando...</span></div>
-    <div class="notice info" id="notice" role="status" aria-live="polite">Carregando catálogo fiscal...</div>
-    <section class="cfop-summary" aria-label="Informações do catálogo"><div><strong>Descrição oficial preservada</strong><span>O código, título fiscal e nota explicativa nunca são alterados.</span></div><div><strong>Apelido por empresa</strong><span>O nome personalizado é usado apenas para facilitar a identificação no ERP.</span></div><div><strong>Fonte rastreável</strong><span id="sourceInfo">Portal Nacional da NF-e</span></div></section>
-    <div class="cfop-grid">
-      <section class="panel" aria-labelledby="listHeading">
-        <div class="panel-head"><div><h2 id="listHeading">Tabela de operações</h2><p>Pesquise pelo código, título ou nota explicativa oficial.</p></div><span class="step-tag" id="matches">—</span></div>
-        <div class="cfop-toolbar"><label for="search">Buscar CFOP</label><input id="search" type="search" placeholder="Ex.: 5102, venda, devolução..." autocomplete="off"><label for="group">Grupo</label><select id="group"><option value="all">Todos os grupos</option><option value="1">1 · Entradas no estado</option><option value="2">2 · Entradas interestaduais</option><option value="3">3 · Entradas do exterior</option><option value="5">5 · Saídas no estado</option><option value="6">6 · Saídas interestaduais</option><option value="7">7 · Saídas para o exterior</option></select></div>
-        <div class="cfop-list" id="list" aria-label="Códigos CFOP"></div>
-        <div class="cfop-pagination"><span id="pageInfo"></span><div><button id="previous" type="button">Anterior</button><button id="next" type="button">Próximo</button></div></div>
-      </section>
-      <section class="panel cfop-details" aria-labelledby="detailsHeading">
-        <div class="panel-head"><div><h2 id="detailsHeading">Detalhes do CFOP</h2><p>Título, enquadramento e nota explicativa</p></div><span class="step-tag">OFICIAL</span></div>
-        <div class="panel-body" id="details"><p class="placeholder">Selecione um código à esquerda para ver a descrição oficial e personalizar o nome usado na sua empresa.</p></div>
-      </section>
-    </div>
-    <p class="cfop-disclaimer">A seleção de um CFOP não determina, por si só, o enquadramento fiscal correto da operação. Confira natureza da operação, produto, origem/destino e regime tributário com seu contador antes de emitir documentos.</p>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/erp/index.html" class="identity" aria-label="JVG Nota Fiscal, voltar ao painel"><span class="mark" aria-hidden="true">J.</span><span>JVG <b>Nota Fiscal</b></span></a>
+    <nav aria-label="Navegação fiscal"><a href="/erp/index.html">Painel</a><a href="./cfop.html" aria-current="page">CFOP</a><a href="./tax-profiles.html">Perfis tributários</a></nav>
+  </div></header>
+  <main class="workspace fiscal-workspace">
+    <div class="page-heading"><h1>Tabela de CFOP</h1><p>Consulte o Código Fiscal de Operações e Prestações e cadastre apelidos de uso interno para a sua empresa.</p></div>
+    <div id="notice" class="notice info" role="status">Carregando catálogo fiscal…</div>
+    <button id="retry" class="secondary retry" type="button" hidden>Recarregar catálogo</button>
+    <section class="card" aria-labelledby="listHeading">
+      <div class="card-heading heading-row"><h2 id="listHeading">Operações fiscais</h2><span id="total" class="count"></span></div>
+      <div class="card-body">
+        <fieldset id="filters" class="filters" disabled>
+          <label>Buscar CFOP<input id="search" type="search" placeholder="Código, descrição ou apelido" autocomplete="off"></label>
+          <label>Grupo<select id="group"><option value="all">Todos os grupos</option><option value="1">1 · Entradas no estado</option><option value="2">2 · Entradas interestaduais</option><option value="3">3 · Entradas do exterior</option><option value="5">5 · Saídas no estado</option><option value="6">6 · Saídas interestaduais</option><option value="7">7 · Saídas para o exterior</option></select></label>
+          <button id="clear" class="secondary" type="button" disabled>Limpar filtros</button>
+        </fieldset>
+        <p id="matches" class="result-count" role="status"></p>
+        <div id="list"></div>
+        <nav id="pagination" class="pager" aria-label="Páginas de CFOP" hidden>
+          <span id="pageInfo"></span><div class="actions"><button id="previous" class="secondary" type="button">Anterior</button><button id="next" class="secondary" type="button">Próxima</button></div>
+        </nav>
+      </div>
+    </section>
+    <p class="source" id="sourceInfo"></p>
   </main>
-  <footer>© 2026 JVG Nota Fiscal · Catálogo fiscal de referência; não realiza transmissão.</footer>
+  <dialog id="detail" class="sale-dialog" aria-labelledby="detailCode">
+    <div class="card-heading heading-row"><h2 id="detailCode"></h2><button id="close" class="secondary" type="button" autofocus>Fechar</button></div>
+    <div class="card-body"><h3 id="officialTitle"></h3><p class="source" id="validity"></p>
+      <details id="officialNote" class="official-note"><summary>Nota explicativa oficial</summary><p id="description"></p></details>
+      <form id="aliasForm" class="alias-form">
+        <label>Apelido da empresa<input id="customLabel" maxlength="140" minlength="2" required placeholder="Nome interno deste CFOP"></label>
+        <p id="access" class="hint"></p>
+        <div id="aliasActions" class="actions"><button id="saveAlias" class="primary" type="submit">Salvar apelido</button><button id="restore" class="secondary" type="button">Remover apelido</button></div>
+      </form>
+      <p id="aliasStatus" role="status"></p>
+    </div>
+  </dialog>
 </body>
 </html>

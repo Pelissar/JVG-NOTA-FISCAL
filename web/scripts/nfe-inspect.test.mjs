@@ -13,7 +13,7 @@ test('detalhe exige UUID e respeita empresa e homologação', () => {
 test('transmissão fica na rota própria e só em homologação', () => {
   const transmit = readFileSync(new URL('../app/api/fiscal/nfe-transmit/route.ts', import.meta.url), 'utf8');
   const client = readFileSync(new URL('../lib/focus/nfe-api.ts', import.meta.url), 'utf8');
-  assert.match(transmit, /JVG_FOCUS_PILOT_COMPANY_ID/);
+  assert.match(transmit, /companyCredential\(account.company_id, focusRuntimeEnv\)/);
   assert.match(transmit, /viewer/);
   assert.match(client, /homologacao\.focusnfe\.com\.br/);
   assert.doesNotMatch(client, /https:\/\/api\.focusnfe\.com\.br/);

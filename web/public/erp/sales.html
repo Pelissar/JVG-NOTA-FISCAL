@@ -1,13 +1,67 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vendas · JVG ERP</title><link rel="stylesheet" href="/erp/styles.css"><link rel="stylesheet" href="/erp/responsive.css"></head>
-<body style="background:#f4f7fb;color:#17243a"><main style="max-width:1040px;margin:32px auto;padding:20px">
-<a href="/erp/">← Voltar ao painel</a><h1>Vendas</h1><p>Registre vendas da empresa conectada. A confirmação exige estoque disponível e autorização no servidor.</p>
-<div id="notice" role="status" aria-live="polite"></div>
-<section class="panel" style="padding:22px;margin:20px 0"><h2>Nova venda</h2><form id="saleForm">
-<label>Cliente <select id="customer"><option value="">Consumidor não identificado</option></select></label>
-<div id="items"></div><button type="button" class="btn" id="addItem">Adicionar item</button>
-<p><label>Observações <textarea id="notes" maxlength="2000" rows="2" style="width:100%"></textarea></label></p>
-<strong id="total">Total: R$ 0,00</strong><p><button class="btn primary" id="submit" type="submit" disabled>Confirmar venda</button></p>
-</form></section>
-<section class="panel" style="padding:22px"><h2>Vendas recentes</h2><div id="sales"></div></section>
-</main><script defer src="/erp/sales.js"></script></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b3c">
+  <title>Vendas · JVG Nota Fiscal</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="./operations.css">
+  <script type="module" src="./sales.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/erp/index.html" class="identity" aria-label="JVG Nota Fiscal, voltar ao painel"><span class="mark" aria-hidden="true">J.</span><span>JVG <b>Nota Fiscal</b></span></a>
+    <nav aria-label="Navegação do ERP"><a href="/erp/index.html">Painel</a><a href="/erp/sales.html" aria-current="page">Vendas</a><a href="/erp/nfe-drafts.html">Notas fiscais</a></nav>
+  </div></header>
+  <main class="workspace">
+    <div class="page-heading"><h1>Vendas</h1><p>Registre produtos e serviços e acompanhe as vendas da sua empresa.</p></div>
+    <div id="notice" class="notice" role="status">Carregando catálogo e vendas…</div>
+    <div class="sale-followup">
+      <button type="button" id="retryCatalog" class="secondary" hidden>Recarregar catálogo</button>
+      <button type="button" id="viewConfirmed" class="secondary" hidden>Ver venda confirmada</button>
+      <button type="button" id="newSale" class="primary" hidden>Iniciar outra venda</button>
+    </div>
+    <div class="columns">
+      <section class="card"><div class="card-heading"><h2 id="saleFormTitle">Nova venda</h2></div>
+        <form id="saleForm">
+          <fieldset id="saleFields" disabled>
+            <div class="card-body">
+              <label>Cliente<select id="customer"><option value="">Consumidor não identificado</option></select></label>
+              <div class="section-heading"><h3>Itens da venda</h3><button class="secondary" type="button" id="addItem" disabled>+ Adicionar item</button></div>
+              <div id="items" class="items"></div>
+              <label class="notes">Observações <span class="optional">(opcional)</span><textarea id="notes" maxlength="2000" rows="2"></textarea></label>
+            </div>
+            <div class="checkout"><div><span>Total da venda</span><strong id="total">R$ 0,00</strong></div><button class="primary" id="submit" type="submit" disabled>Confirmar venda</button></div>
+          </fieldset>
+        </form>
+      </section>
+      <aside>
+        <section class="card" aria-labelledby="historyHeading">
+          <div class="card-heading sale-history-heading"><h2 id="historyHeading">Vendas recentes</h2><button type="button" id="refreshSales" class="secondary">Atualizar</button></div>
+          <div class="card-body history">
+            <label>Buscar nas últimas 200 vendas<input type="search" id="saleSearch" placeholder="Nome do cliente ou referência" autocomplete="off" disabled></label>
+            <p id="historyStatus" role="status"></p>
+            <div id="sales"></div>
+            <button type="button" class="secondary" id="moreSales" hidden>Mostrar mais vendas</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <template id="saleLineTemplate">
+    <div class="sale-row">
+      <label>Item<select class="item" required><option value="">Selecione</option></select></label>
+      <label>Quantidade<input class="quantity" type="number" min="0.001" max="999999" step="0.001" value="1" required></label>
+      <label>Preço (R$)<input class="price" type="number" min="0" max="999999999" step="0.01" required></label>
+      <button class="remove" type="button">Remover</button>
+    </div>
+  </template>
+  <dialog id="saleDetails" class="sale-dialog" aria-labelledby="saleDetailTitle">
+    <div class="card-heading sale-history-heading">
+      <h2 id="saleDetailTitle">Detalhes da venda</h2><button id="closeSale" class="secondary" type="button" autofocus>Fechar</button>
+    </div>
+    <div class="card-body" id="saleDetailBody" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

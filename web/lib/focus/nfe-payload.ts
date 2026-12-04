@@ -36,6 +36,11 @@ export function focusFileUrl(path: unknown): string | null {
 
 export function emissionBlockers(company: Json, payload: Json): string[] {
   const issues: string[] = [];
+  if (company.tax_regime !== "simples_nacional" || !Array.isArray(company.fiscal_documents) || !company.fiscal_documents.includes("nfe"))
+    issues.push("Emitente: a transmissão de teste requer NF-e e Simples Nacional (CRT 1).");
+  const issuer = object(payload.issuer);
+  if (!issuer.cnpj || doc(issuer.cnpj) !== doc(company.cnpj) || issuer.taxRegime !== company.tax_regime)
+    issues.push("Emitente: confira o CNPJ e o regime do rascunho e prepare um novo documento com os dados atuais.");
   const address = object(company.address);
   const recipient = object(payload.recipient);
   const recipientAddress = object(recipient.address);
