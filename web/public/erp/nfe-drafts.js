@@ -305,13 +305,14 @@
         });
       } catch { /* campo livre continua disponível */ }
       try { await refreshHistory(); } catch { document.getElementById('history').textContent = 'Não foi possível carregar o histórico.'; }
-      state.ready = data.canWrite === true && state.products.some(function (p) { return p.active; }) &&
+      state.ready = data.canWrite === true && data.nfeSupported === true && state.products.some(function (p) { return p.active; }) &&
         state.clients.some(function (c) { return c.active && c.type !== 'EXT'; });
       saveButton.disabled = !state.ready;
       document.getElementById('draftFields').disabled = !state.ready;
       var selected = new URLSearchParams(window.location.search).get('id');
       if (selected) await inspectDraft(selected);
-      report(!data.canWrite ? 'Seu perfil permite consultar as notas e seus detalhes.' : state.ready ?
+      report(!data.canWrite ? 'Seu perfil permite consultar as notas e seus detalhes.' : !data.nfeSupported ?
+        'Confira o cadastro da empresa em Configurações. O rascunho requer NF-e e Simples Nacional (CRT 1).' : state.ready ?
         'Preencha a operação, escolha o destinatário e adicione os produtos.' :
         'Cadastre pelo menos um produto e um cliente ativos no ERP para preparar a NF-e.', state.ready ? '' : 'info');
     } catch (error) {

@@ -79,7 +79,7 @@ async function refresh() {
       count === 1 ? '1 perfil na lista.' : count + ' perfis na lista.') + (editable ? '' : ' Acesso somente para consulta.');
     if (outcome === 'unconfirmed') show('Confira se o perfil aparece na lista antes de liberar um novo envio.');
     else if (outcome === 'saved') show('Perfil salvo como rascunho.', 'success');
-    else show(editable ? '' : 'Seu acesso permite apenas consultar os perfis da empresa.');
+    else show(result.supported === false ? 'Perfis de NF-e disponíveis para consulta. O cadastro de perfis requer NF-e e Simples Nacional (CRT 1) em Configurações.' : editable ? '' : 'Seu acesso permite apenas consultar os perfis da empresa.');
   } catch (error) {
     editable = false;
     checkedAfterSubmit = false;

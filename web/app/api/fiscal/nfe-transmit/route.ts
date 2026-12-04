@@ -5,6 +5,7 @@ import {
 import { buildFocusNfePayload, emissionBlockers, focusFileUrl } from "../../../../lib/focus/nfe-payload";
 import { focusHomolog, focusMessage } from "../../../../lib/focus/nfe-api";
 import { confirmedCancellation, focusStatus } from "../../../../lib/focus/nfe-result";
+import { companyCredential } from "../../../../lib/focus/company-credential";
 import { focusRuntimeEnv } from "../../../../lib/focus/runtime-env";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +32,9 @@ export async function POST(request: Request) {
     if (!account) throw new JvgBackendError("Cadastre sua empresa primeiro.", 409);
     if (account.role === "viewer") throw new JvgBackendError("Sem permissão para transmitir.", 403);
 
-    const pilot = focusRuntimeEnv("JVG_FOCUS_PILOT_COMPANY_ID");
-    const token = focusRuntimeEnv("JVG_FOCUS_HOMOLOGACAO_TOKEN");
-    if (!pilot || pilot !== account.company_id) throw new JvgBackendError("A Focus está habilitada só para a empresa piloto.", 403);
-    if (!token) throw new JvgBackendError("Token de homologação da Focus ausente na Netlify.", 503);
+    const credential = companyCredential(account.company_id, focusRuntimeEnv);
+    if (!credential) throw new JvgBackendError("Homologação ainda não configurada para este estabelecimento.", 403);
+    const { token } = credential;
 
     const input = await request.json().catch(() => null) as Row | null;
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new JvgBackendError("Requisição inválida.", 400);
@@ -82,6 +82,7 @@ export async function POST(request: Request) {
     }
     const company = await getCompany(account);
     if (!company) throw new JvgBackendError("Empresa não encontrada.", 404);
+    if (credential.cnpj && credential.cnpj !== company.cnpj) throw new JvgBackendError("O CNPJ cadastrado difere do emitente configurado para homologação.", 409);
     const blockers = emissionBlockers(company, payload);
     if (blockers.length) return apiJson({ ok: false, status, blockers }, 422);
 

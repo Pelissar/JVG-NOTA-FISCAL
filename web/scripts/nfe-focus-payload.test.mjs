@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildFocusNfePayload, emissionBlockers, focusFileUrl, HOMOLOG_RECIPIENT_NAME } from "../lib/focus/nfe-payload.ts";
 
 const company = {
+  tax_regime: "simples_nacional", fiscal_documents: ["nfe"],
   legal_name: "JVG Comercio Ltda",
   trade_name: "JVG",
   cnpj: "45.887.221/0001-61",
@@ -19,6 +20,7 @@ const company = {
 };
 
 const payload = {
+  issuer: { cnpj: company.cnpj, taxRegime: company.tax_regime },
   nature: "Venda de mercadoria",
   recipient: {
     documentType: "cnpj",

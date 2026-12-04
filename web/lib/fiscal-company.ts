@@ -46,10 +46,13 @@ export function fiscalInteger(value: unknown, label: string, min: number, max: n
 export function fiscalMissing(company: Record<string, unknown>): string[] {
   const a = company.address && typeof company.address === "object" && !Array.isArray(company.address)
     ? company.address as Record<string, unknown> : {};
+  const goods = Array.isArray(company.fiscal_documents) && company.fiscal_documents.includes("nfe");
   const checks: Array<[string, boolean]> = [
+    ["Regime tributário confirmado", Boolean(company.tax_regime && company.tax_regime !== "a_confirmar")],
+    ["Documentos fiscais a implantar", Array.isArray(company.fiscal_documents) && company.fiscal_documents.length > 0],
     ["Razão social definitiva", Boolean(txt(company.legal_name, 160)) && txt(company.legal_name, 160) !== "Empresa Piloto JVG"],
     ["CNPJ válido", validCnpj(company.cnpj)],
-    ["Inscrição Estadual", Boolean(txt(company.state_registration, 40))],
+    ["Inscrição Estadual", !goods || Boolean(txt(company.state_registration, 40))],
     ["CNAE", /^\d{7}$/.test(String(company.cnae ?? ""))],
     ["Logradouro", Boolean(txt(a.street, 160))],
     ["Número", Boolean(txt(a.number, 20))],
@@ -58,8 +61,8 @@ export function fiscalMissing(company: Record<string, unknown>): string[] {
     ["UF", STATES.has(String(a.state ?? ""))],
     ["CEP", /^\d{8}$/.test(String(a.postalCode ?? ""))],
     ["Código IBGE do município", /^\d{7}$/.test(String(a.cityCode ?? ""))],
-    ["Série de NF-e em homologação", Number(company.nfe_series_homologacao) >= 1],
-    ["Próximo número de NF-e em homologação", Number(company.nfe_next_number_homologacao) >= 1],
+    ["Série de NF-e em homologação", !goods || Number(company.nfe_series_homologacao) >= 1],
+    ["Próximo número de NF-e em homologação", !goods || Number(company.nfe_next_number_homologacao) >= 1],
   ];
   return checks.filter(([, done]) => !done).map(([name]) => name);
 }

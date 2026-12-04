@@ -9,7 +9,7 @@ Repositório do sistema JVG Nota Fiscal. O código da versão web está na pasta
 | `web/public/erp/index.html` | Estrutura visual, menus e painéis |
 | `web/public/erp/styles.css` | Estilo, cores e layout responsivo |
 | `web/public/erp/app.js` | Navegação, formulários, cadastros e estoque |
-| `web/app/api/company/route.ts` | Cadastro da empresa piloto |
+| `web/app/api/company/route.ts` | Cadastro do estabelecimento, enquadramento e documentos solicitados |
 | `web/app/api/records/route.ts` | API de produtos, clientes e serviços |
 | `web/app/api/stock/route.ts` | Ajustes de estoque |
 | `web/app/api/session/route.ts` | Estado da sessão e conexão |
@@ -32,7 +32,7 @@ A versão atual usa Supabase Auth com sessão por cookies e funciona como aplica
 - O banco Supabase é definido pela variável de ambiente `NEXT_PUBLIC_SUPABASE_URL`.
 - Na Netlify configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (ambas públicas) e `JVG_SUPABASE_SECRET_KEY` como **segredo de servidor**. Veja `web/.env.example`.
 - Tokens da Focus NFe e certificado A1 **não** são parte do código-fonte e não devem ser publicados.
-- A NF-e de **homologação** pode ser transmitida pela Focus quando `JVG_FOCUS_HOMOLOGACAO_TOKEN` e `JVG_FOCUS_PILOT_COMPANY_ID` estão na Netlify e o cadastro do emitente está completo. O host de produção não é usado. Documento de homologação não tem valor fiscal.
+- Cada estabelecimento escolhe seu regime e os modelos a implantar. A NF-e de mercadorias em homologação atende o Simples Nacional com CRT 1. A credencial fica no servidor, vinculada à empresa. Consulte o [procedimento de configuração](web/README.md) e o [guia para o cliente e o escritório contábil](web/public/guia-implantacao-fiscal.pdf).
 - Esta é a versão piloto. Não use para emissão de documentos fiscais reais ou comercialização sem testes, auditoria fiscal e ajustes de infraestrutura.
 
 ## Publicação
@@ -43,7 +43,7 @@ A versão atual usa Supabase Auth com sessão por cookies e funciona como aplica
 2. A configuração [`netlify.toml`](netlify.toml) escolhe a pasta `web`, executa `pnpm build` e publica o Next.js.
 3. Adicione as três variáveis do exemplo em **Project configuration > Environment variables**; a chave `JVG_SUPABASE_SECRET_KEY` deve ter acesso apenas às Functions e não deve aparecer no código, nas variáveis `NEXT_PUBLIC_` ou nos logs.
 4. No Supabase, configure a URL de redirecionamento de autenticação para `https://SEU-SITE.netlify.app/auth/callback` e o **Site URL** para o domínio da Netlify.
-5. Publique novamente depois de configurar as variáveis. Abra `/login`, crie uma conta e confirme o e-mail para cadastrar a empresa piloto.
+5. Publique novamente depois de configurar as variáveis. Abra `/login`, crie uma conta e confirme o e-mail para cadastrar o estabelecimento.
 
 **Chave comprometida:** a primeira chave privada foi publicada em um commit do GitHub e deve ser revogada no painel Supabase. A limpeza do arquivo atual não elimina o histórico público.
 

@@ -23,8 +23,8 @@ import { suggestRegistration } from './registration-lookup.mjs';
   function banner(){
     if (cloud.refreshWarning) return '<div class="banner refresh-warning" role="status"><div class="banner-text"><strong>'+h(cloud.refreshWarning)+'</strong><button class="btn" data-action="reload-records">Atualizar dados</button></div></div>';
     var ready=cloud.status==='ready',needs=cloud.status==='needs_company',pending=cloud.status==='waiting_secret',login=cloud.status==='login_required';
-    var title=ready?'Supabase conectado · '+h(state.companyName):needs?'Cadastro da empresa piloto pendente':pending?'Integração segura preparada · chave privada pendente':login?'Login necessário no site publicado':cloud.status==='error'?'Servidor temporariamente indisponível':'Verificando integração do Supabase';
-    var detail=ready?'Cadastros no Supabase. A NF-e sai em homologação pela Focus e não tem valor fiscal.':needs?'Sua conta já está identificada. Cadastre o nome da empresa para criar o ambiente isolado no banco.':pending?'Falta configurar a chave privada do banco no servidor. Não serão exibidos nem salvos cadastros enquanto a conexão estiver indisponível.':login?'Faça login no site publicado para acessar os cadastros da sua empresa.':cloud.status==='error'?'A conexão não pôde ser validada. Nenhum cadastro de exemplo será exibido; tente novamente.':'Aguarde a verificação. Os cadastros serão carregados diretamente do banco.';
+    var title=ready?'Supabase conectado · '+h(state.companyName):needs?'Cadastro da empresa pendente':pending?'Integração segura preparada · chave privada pendente':login?'Login necessário no site publicado':cloud.status==='error'?'Servidor temporariamente indisponível':'Verificando integração do Supabase';
+    var detail=ready?'Cadastros vinculados ao estabelecimento. Consulte a preparação fiscal em Configurações.':needs?'Sua conta já está identificada. Cadastre o nome da empresa para criar o ambiente isolado no banco.':pending?'Falta configurar a chave privada do banco no servidor. Não serão exibidos nem salvos cadastros enquanto a conexão estiver indisponível.':login?'Faça login no site publicado para acessar os cadastros da sua empresa.':cloud.status==='error'?'A conexão não pôde ser validada. Nenhum cadastro de exemplo será exibido; tente novamente.':'Aguarde a verificação. Os cadastros serão carregados diretamente do banco.';
     var action=needs?'<div class="heading-actions" style="margin-top:10px"><button class="btn primary" data-action="configure-company">'+ico('plus')+' Cadastrar empresa</button></div>':pending?'<div class="heading-actions" style="margin-top:10px"><button class="btn" data-view="settings">Ver configuração</button></div>':cloud.status==='error'?'<div class="heading-actions" style="margin-top:10px"><button class="btn" data-action="check-connection">Tentar novamente</button></div>':'';
     return '<div class="banner" style="border-color:'+(ready?'#76bb9c':'#d5deea')+'"><span class="banner-icon">'+ico('shield')+'</span><div class="banner-text"><strong>'+title+'</strong><p>'+detail+'</p>'+action+'</div></div>';
   }
@@ -106,12 +106,13 @@ import { suggestRegistration } from './registration-lookup.mjs';
   function settings(){
     var ready=cloud.status==='ready';
     var missing=ready&&cloud.company&&Array.isArray(cloud.company.fiscal_missing)?cloud.company.fiscal_missing:[];
-    var items=[['Usuário identificado',cloud.displayName||'Aguardando verificação'],['Empresa',state.companyName||'Aguardando empresa'],['Banco de dados',ready?'Supabase conectado':cloud.status==='needs_company'?'Aguardando cadastro da empresa':'Aguardando conexão'],['Dados dos cadastros',ready?'Persistidos no Supabase':'Nenhum dado local exibido'],['Regime','Simples Nacional'],['Cadastro fiscal',ready?(missing.length?missing.length+' pendência(s) no emitente':'Emitente preenchido'):'Aguardando empresa'],['Emissão','Homologação Focus · produção desligada'],['Certificado A1','Fica na Focus, não neste sistema'],['Valor fiscal','Nenhum em homologação']];
-    var action=ready?'<button class="btn primary" data-action="configure-company">'+ico('edit')+' Editar empresa</button>':cloud.status==='needs_company'?'<button class="btn primary" data-action="configure-company">'+ico('plus')+' Cadastrar empresa piloto</button>':'<button class="btn" data-action="check-connection">'+ico('check')+' Verificar conexão</button>';
-    return heading('Configurações','Sua conta, empresa piloto e configurações fiscais seguras.')+banner()+
-      '<div class="settings-grid"><section class="panel wide-info"><div class="panel-head"><div><h2>Cadastro fiscal do emitente</h2><p>Dados da empresa para preparar a NF-e em homologação</p></div></div><div class="panel-body"><div class="info-list">'+items.map(function(x){return '<div class="info-row"><span>'+h(x[0])+'</span><strong>'+h(x[1])+'</strong></div>';}).join('')+'</div>'+
+    var items=[['Usuário identificado',cloud.displayName||'Aguardando verificação'],['Empresa',state.companyName||'Aguardando empresa'],['Banco de dados',ready?'Supabase conectado':cloud.status==='needs_company'?'Aguardando cadastro da empresa':'Aguardando conexão'],['Dados dos cadastros',ready?'Persistidos no Supabase':'Nenhum dado local exibido'],['Regime',cloud.regimes?.[cloud.company?.tax_regime]||'A confirmar'],['Documentos solicitados',(cloud.company?.fiscal_documents||[]).map(function(code){return cloud.models?.[code]||code;}).join(', ')||'A confirmar'],['Cadastro fiscal',ready?(missing.length?missing.length+' pendência(s) no emitente':'Emitente preenchido'):'Aguardando empresa'],['Emissão','Produção indisponível nesta versão'],['Certificado A1','Fica na Focus, não neste sistema'],['Valor fiscal','Nenhum em homologação']];
+    var action=ready?'<button class="btn primary" data-action="configure-company">'+ico('edit')+' Editar empresa</button>':cloud.status==='needs_company'?'<button class="btn primary" data-action="configure-company">'+ico('plus')+' Cadastrar empresa</button>':'<button class="btn" data-action="check-connection">'+ico('check')+' Verificar conexão</button>';
+    return heading('Configurações','Prepare o estabelecimento e confira com o escritório contábil o que falta para cada documento.')+banner()+
+      '<div class="settings-grid"><section class="panel wide-info"><div class="panel-head"><div><h2>Cadastro fiscal do emitente</h2><p>Configuração por estabelecimento</p></div></div><div class="panel-body"><div class="info-list">'+items.map(function(x){return '<div class="info-row"><span>'+h(x[0])+'</span><strong>'+h(x[1])+'</strong></div>';}).join('')+'</div>'+
+      (ready?'<h3 class="setup-title">Próximos passos</h3><ul class="setup-steps">'+(cloud.company?.setup_steps||[]).map(function(step){return '<li>'+h(step)+'</li>';}).join('')+'</ul>':'')+
       (ready&&missing.length?'<p class="small-note" style="margin-top:16px">Preencha: '+missing.map(h).join(', ')+'.</p>':ready?'<p class="small-note" style="margin-top:16px">Dados preenchidos. Ainda é obrigatória a conferência com o contador e a validação do credenciamento fiscal antes de emitir.</p>':'')+
-      '<div class="heading-actions" style="margin-top:24px">'+action+'<a class="btn" href="/logout">Sair da conta</a></div>'+
+      '<div class="heading-actions" style="margin-top:24px">'+action+'<a class="btn" href="/guia-implantacao-fiscal.pdf" download>Baixar guia para a empresa e o contador (PDF)</a><a class="btn" href="/logout">Sair da conta</a></div>'+
       '<p class="small-note" style="margin-top:16px">Credenciais de autorização fiscal e certificado A1 não são solicitados nesta página. Os segredos técnicos devem ser configurados apenas no servidor privado.</p></div></section></div>';
   }
   function render(){
@@ -122,6 +123,7 @@ import { suggestRegistration } from './registration-lookup.mjs';
     if(view==='finance')content.innerHTML=finance();
     else if(view==='transport')content.innerHTML=transport();
     else content.innerHTML=(views[view]||dashboard)();
+    if (cloud.status==='ready' && !cloud.canConfigure) content.querySelectorAll('[data-action="configure-company"]').forEach(function(button){button.disabled=true;button.title='Apenas o proprietário ou administrador pode editar.';});
     if (state.canWrite === false) {
       content.querySelectorAll('[data-action^="new-"], [data-action^="edit-"], [data-action^="remove-"], [data-action="adjust-stock"], [data-action="configure-company"]').forEach(function (button) {
         button.disabled = true;
@@ -251,11 +253,19 @@ import { suggestRegistration } from './registration-lookup.mjs';
       if(response.status===401&&status.status==='sign_in_required'){window.location.replace('/login');return;}
       if(!response.ok)throw new Error(status.error||'Erro de conexão.');
       if(status.status==='admin_ready'){window.location.replace('/admin');return;}
-      cloud={status:status.status,displayName:status.displayName||'',company:status.company||null};
+      cloud={status:status.status,displayName:status.displayName||'',company:status.company||null,regimes:status.regimes||{},models:status.documentModels||{},canConfigure:status.canConfigure===true};
       if(cloud.status==='ready')await refreshCloud();
       else {state=emptyState();render();}
     }catch(error){cloud.status='error';state=emptyState();render();toast(error.name==='AbortError'?'O Supabase não respondeu em 12 segundos. Use Tentar novamente.':'Não foi possível verificar a conexão: '+error.message,'error');}
     finally{clearTimeout(timeout);checkingConnection=false;}
+  }
+  function companySetupFields(company){
+    var docs=company.fiscal_documents||[];
+    return select('taxRegime','Enquadramento informado pelo contador',Object.entries(cloud.regimes||{}),company.tax_regime||'a_confirmar')+
+      '<fieldset class="setup-models"><legend>Documentos que a empresa pretende emitir</legend>'+
+      Object.entries(cloud.models||{}).map(function(entry){
+        return '<label><input type="checkbox" name="fiscalDocuments" value="'+h(entry[0])+'" '+(docs.includes(entry[0])?'checked':'')+'>'+h(entry[1])+'</label>';
+      }).join('')+'<p class="small-note">Marque todos os modelos aplicáveis. A seleção orienta a implantação. A emissão real exige integração e validação próprias.</p></fieldset>';
   }
   function companyFiscalFields(company){
     var a=company.address||{};
@@ -281,20 +291,22 @@ import { suggestRegistration } from './registration-lookup.mjs';
       field('nfeNextNumber','Próximo número',company.nfe_next_number_homologacao==null?1:company.nfe_next_number_homologacao,'type="number" min="1" max="999999999"',false);
   }
   function openCompanyEditor(){
+    if(cloud.status==='ready'&&!cloud.canConfigure){toast('Apenas o proprietário ou administrador pode editar.','error');return;}
     if(!['needs_company','ready'].includes(cloud.status)){toast('Aguarde a configuração segura do servidor.','error');return;}
     var company=cloud.company||{},existing=cloud.status==='ready';
-    modalRoot.innerHTML='<div class="modal"><div class="modal-head"><div><h2 id="modalTitle">'+(existing?'Editar empresa piloto':'Cadastrar minha empresa piloto')+'</h2><p>Seus dados serão vinculados somente à sua conta.</p></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="Fechar">'+ico('x')+'</button></div><form id="companyForm"><div class="modal-body"><div class="form-grid">'+
+    modalRoot.innerHTML='<div class="modal"><div class="modal-head"><div><h2 id="modalTitle">'+(existing?'Editar estabelecimento':'Cadastrar estabelecimento')+'</h2><p>Seus dados serão vinculados somente à sua conta.</p></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="Fechar">'+ico('x')+'</button></div><form id="companyForm"><div class="modal-body"><div class="form-grid">'+
       field('legalName','Razão social ou nome da empresa *',company.legal_name||'','required maxlength="160"',true)+
-      (existing?companyFiscalFields(company):'')+
-      '</div><p class="small-note" style="margin-top:16px">Regime piloto: Simples Nacional. Salvar este cadastro não transmite NF-e. Confira os dados com seu contador e a numeração na autorização fiscal.</p></div><div class="modal-footer"><small>* Obrigatório</small><div class="modal-footer-actions"><button class="btn" type="button" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit">Salvar empresa</button></div></div></form></div>';
+      companySetupFields(company)+(existing?companyFiscalFields(company):'')+
+      '</div><p class="small-note" style="margin-top:16px">Revise os dados deste CNPJ com o escritório contábil. A NF-e de teste atende operações de mercadorias do Simples Nacional com CRT 1.</p></div><div class="modal-footer"><small>* Obrigatório</small><div class="modal-footer-actions"><button class="btn" type="button" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit">Salvar empresa</button></div></div></form></div>';
     openFormDialog();
   }
   async function saveCompany(form){
-    var values=Object.fromEntries(new FormData(form).entries()),existing=cloud.status==='ready';
+    var fields=new FormData(form),values=Object.fromEntries(fields),existing=cloud.status==='ready';
+    values.fiscalDocuments=fields.getAll('fiscalDocuments');
     if (!startSaving(form)) return;
     try{
       var result=await callApi('/api/company',{method:existing?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
-      cloud.status='ready';cloud.company=result.company;closeModal();await checkConnection();toast('Empresa piloto salva no Supabase.');
+      cloud.status='ready';cloud.company=result.company;closeModal();await checkConnection();toast('Cadastro do estabelecimento salvo.');
     }catch(error){finishSaving(form);toast(error.message,'error');}
   }
   function openEditor(kind,recordId){

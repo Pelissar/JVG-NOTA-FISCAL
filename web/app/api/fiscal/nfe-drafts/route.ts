@@ -1,3 +1,4 @@
+import { supportsNfe } from "../../../../lib/company-setup";
 import { getJvgUser } from "../../../jvg-auth";
 import {
   apiJson, dbRequest, filterEq, getCompany, getSiteAccount, isSameOrigin,
@@ -10,6 +11,7 @@ import { calculateTaxPreview, parsePreviewRate, PREVIEW_TAXES, type PreviewRates
 import { reviewNfePreparation } from "../../../../lib/fiscal/nfe-preflight";
 import { reviewNfeDocument } from "../../../../lib/fiscal/nfe-document-review";
 import { emissionBlockers, focusFileUrl } from "../../../../lib/focus/nfe-payload";
+import { companyCredential } from "../../../../lib/focus/company-credential";
 import { focusRuntimeEnv } from "../../../../lib/focus/runtime-env";
 
 export const dynamic = "force-dynamic";
@@ -28,14 +30,9 @@ function scope(account: SiteAccount): string {
   return `tenant_id=${filterEq(account.tenant_id)}&company_id=${filterEq(account.company_id)}`;
 }
 
-function transmissionState(account: SiteAccount): { transmissionEnabled: boolean; transmissionNote: string } {
+function transmissionState(account: SiteAccount, credential: ReturnType<typeof companyCredential>): { transmissionEnabled: boolean; transmissionNote: string } {
   if (account.role === "viewer") return { transmissionEnabled: false, transmissionNote: "Seu perfil permite apenas consultar as notas." };
-  const pilot = focusRuntimeEnv("JVG_FOCUS_PILOT_COMPANY_ID");
-  const token = focusRuntimeEnv("JVG_FOCUS_HOMOLOGACAO_TOKEN");
-  if (!pilot || pilot !== account.company_id) {
-    return { transmissionEnabled: false, transmissionNote: "A transmissão está restrita à empresa piloto configurada na Netlify." };
-  }
-  if (!token) return { transmissionEnabled: false, transmissionNote: "Falta o token de homologação da Focus na Netlify." };
+  if (!credential) return { transmissionEnabled: false, transmissionNote: "A homologação ainda não foi configurada para este estabelecimento." };
   return { transmissionEnabled: true, transmissionNote: "Homologação Focus. O documento não tem valor fiscal." };
 }
 
@@ -55,7 +52,9 @@ export async function GET(request: Request) {
       const provider = selected[0].provider_response && typeof selected[0].provider_response === "object" ? selected[0].provider_response as DbRow : {};
       const company = await getCompany(account);
       const blockers = emissionBlockers(company ?? {}, payload);
-      const gate = transmissionState(account);
+      const credential = companyCredential(account.company_id, focusRuntimeEnv);
+      if (credential?.cnpj && credential.cnpj !== company?.cnpj) blockers.push("O CNPJ difere do emitente configurado para homologação.");
+      const gate = transmissionState(account, credential);
       const status = String(selected[0].status || "draft");
       return apiJson({
         draft: {
@@ -111,8 +110,8 @@ export async function POST(request: Request) {
 
     const company = await getCompany(account);
     if (!company) throw new JvgBackendError("Empresa não encontrada.", 404);
-    if (company.tax_regime !== "simples_nacional")
-      throw new JvgBackendError("Esta versão do rascunho NF-e está disponível apenas para o Simples Nacional.", 400);
+    if (!supportsNfe(company))
+      throw new JvgBackendError("O rascunho requer NF-e selecionada e Simples Nacional (CRT 1) no cadastro da empresa.", 400);
 
     const scoped = scope(account);
     const [recipientRows, products] = await Promise.all([

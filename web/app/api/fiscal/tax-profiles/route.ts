@@ -1,6 +1,7 @@
+import { supportsNfe } from "../../../../lib/company-setup";
 import { getJvgUser } from "../../../jvg-auth";
 import {
-  apiJson, dbRequest, filterEq, getSiteAccount, isSameOrigin, JvgBackendError, safeError,
+  apiJson, dbRequest, filterEq, getCompany, getSiteAccount, isSameOrigin, JvgBackendError, safeError,
   type SiteAccount,
 } from "../../../../lib/jvg-backend";
 import { isOfficialCfopCode } from "../../../../lib/fiscal/cfop";
@@ -35,7 +36,8 @@ export async function GET() {
     const rows = await dbRequest<Profile[]>(
       `/rest/v1/jvg_tax_profiles?${scope(a)}&document_type=eq.nfe&select=id,name,rules,review_status,created_at&order=created_at.desc&limit=200`,
     );
-    return apiJson({ records: rows, editable: canEdit(a), transmissionEnabled: false });
+    const supported = supportsNfe(await getCompany(a));
+    return apiJson({ records: rows, supported, editable: supported && canEdit(a), transmissionEnabled: false });
   } catch (error) { return safeError(error); }
 }
 export async function POST(request: Request) {
@@ -43,6 +45,7 @@ export async function POST(request: Request) {
   try {
     const a = await account();
     if (!canEdit(a)) throw new JvgBackendError("Sua conta não pode alterar perfis fiscais.", 403);
+    if (!supportsNfe(await getCompany(a))) throw new JvgBackendError("Este perfil requer NF-e selecionada e Simples Nacional (CRT 1).", 409);
     const raw = await request.text();
     if (raw.length > 5000) throw new JvgBackendError("Cadastro muito extenso.", 413);
     let input: Record<string, unknown>;

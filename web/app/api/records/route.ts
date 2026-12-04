@@ -1,3 +1,4 @@
+import { supportsNfe } from "../../../lib/company-setup";
 import { getJvgUser } from "../../jvg-auth";
 import { apiJson, dbRequest, filterEq, getCompany, getSiteAccount, isSameOrigin, JvgBackendError, positiveMoney, safeError, str } from "../../../lib/jvg-backend";
 import { fiscalAddress, validCnpj } from "../../../lib/fiscal-company";
@@ -80,7 +81,7 @@ export async function GET() {
       readInventory(query => dbRequest(`/rest/v1/jvg_inventory_movements?${scope}&${query}`)),
       getCompany(account),
     ]);
-    return apiJson({ status: "ready", canWrite: account.role !== "viewer", companyName: String(company?.trade_name || company?.legal_name || "Empresa piloto"),
+    return apiJson({ status: "ready", canWrite: account.role !== "viewer", nfeSupported: supportsNfe(company), companyName: String(company?.trade_name || company?.legal_name || "Empresa piloto"),
       products: products.map(p => ({ id: p.id, sku: p.sku, name: p.name, category: p.category || "", unit: p.unit,
         ncm: p.ncm || "", cest: p.cest || "", gtin: p.gtin || "SEM GTIN", origin: p.origin || "0", defaultCfop: p.default_cfop || "", taxProfileId: p.tax_profile_id || "",
         cost: Number(p.cost_price), price: Number(p.sale_price), stock: (inventory.quantities.get(String(p.id)) ?? 0) / 10000, active: p.active })),

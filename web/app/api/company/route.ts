@@ -1,8 +1,19 @@
+import { regimes, validDocuments } from "../../../lib/company-setup";
 import { getJvgUser } from "../../jvg-auth";
 import { apiJson, dbRequest, ensureSiteAccount, filterEq, getCompany, getSiteAccount, isSameOrigin, JvgBackendError, safeError, str } from "../../../lib/jvg-backend";
 import { fiscalAddress, fiscalInteger, validCnpj } from "../../../lib/fiscal-company";
 
 export const dynamic = "force-dynamic";
+
+function setup(data: Record<string, unknown>) {
+  const regime = data.taxRegime;
+  const documents = data.fiscalDocuments;
+  if (regime !== undefined && (typeof regime !== "string" || !Object.hasOwn(regimes, regime)))
+    throw new JvgBackendError("Enquadramento fiscal inválido.", 400);
+  if (documents !== undefined && !validDocuments(documents))
+    throw new JvgBackendError("Seleção de documentos fiscais inválida.", 400);
+  return { regime, documents };
+}
 
 export async function POST(request: Request) {
   const user = await getJvgUser();
@@ -12,7 +23,8 @@ export async function POST(request: Request) {
     const data = await request.json() as Record<string, unknown>;
     const legalName = str(data.legalName, 160);
     if (legalName.length < 3) throw new JvgBackendError("Informe o nome da empresa.", 400);
-    const account = await ensureSiteAccount(user, legalName);
+    const { regime, documents } = setup(data);
+    const account = await ensureSiteAccount(user, legalName, regime ?? "a_confirmar", documents ?? []);
     const company = await getCompany(account);
     return apiJson({ status: "ready", company }, 201);
   } catch (error) { return safeError(error); }
@@ -37,6 +49,7 @@ export async function PATCH(request: Request) {
     if (fiscalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fiscalEmail)) throw new JvgBackendError("E-mail fiscal inválido.", 400);
     const fiscalPhone = str(data.fiscalPhone, 24).replace(/\D/g, "");
     if (fiscalPhone && (fiscalPhone.length < 10 || fiscalPhone.length > 13)) throw new JvgBackendError("Telefone deve ter DDD e entre 10 e 13 dígitos.", 400);
+    const { regime, documents } = setup(data);
     const allowed: Record<string, unknown> = {
       legal_name: legalName,
       trade_name: str(data.tradeName, 160) || null,
@@ -46,7 +59,8 @@ export async function PATCH(request: Request) {
       cnae: cnae || null,
       fiscal_email: fiscalEmail || null,
       fiscal_phone: fiscalPhone || null,
-      tax_regime: "simples_nacional",
+      ...(regime !== undefined && { tax_regime: regime }),
+      ...(documents !== undefined && { fiscal_documents: documents }),
       updated_at: new Date().toISOString(),
     };
     if ('street' in data) allowed.address = fiscalAddress(data);

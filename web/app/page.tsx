@@ -62,10 +62,10 @@ export default function Home() {
     </div></section>
 
     <section className={styles.journey} id="jornada"><div className={styles.container}><div className={styles.journeyGrid}>
-      <div><small className={styles.kicker}>COMO FUNCIONA</small><h2>Do pedido<br/><em>à NF-e de teste.</em></h2><p>Organize a empresa, confirme a venda e transmita a NF-e em homologação. A nota de produção só entra quando o certificado e o ambiente estiverem liberados.</p><Link href="/login" className={styles.primaryButton}>Acessar minha conta →</Link></div>
+      <div><small className={styles.kicker}>COMO FUNCIONA</small><h2>Do pedido<br/><em>à NF-e de teste.</em></h2><p>Escolha o regime e os documentos do estabelecimento. Para operações de mercadorias do Simples Nacional com CRT 1, o sistema oferece testes de NF-e com a credencial própria da empresa.</p><Link href="/login" className={styles.primaryButton}>Acessar minha conta →</Link></div>
       <div className={styles.steps}><div><b>01</b><span><strong>Acesse sua conta</strong><small>Área de gestão protegida por autenticação.</small></span></div><div><b>02</b><span><strong>Configure sua empresa</strong><small>Cadastre produtos, clientes, serviços e dados fiscais.</small></span></div><div><b>03</b><span><strong>Prepare a operação fiscal</strong><small>Validação em homologação antes da emissão real.</small></span></div></div>
     </div></div></section>
 
-    <footer className={styles.footer}><div className={styles.container}><div className={styles.footerMain}><div><strong>JVG<span>.</span> NOTA FISCAL</strong><p>ERP fiscal para a operação da empresa.</p></div><div><Link href="/login">Entrar</Link><a href="#solucao">Solução</a><a href="#modulos">Módulos</a></div></div><small>© 2026 JVG Nota Fiscal · Homologação Focus sem valor fiscal. Produção desligada.</small></div></footer>
+    <footer className={styles.footer}><div className={styles.container}><div className={styles.footerMain}><div><strong>JVG<span>.</span> NOTA FISCAL</strong><p>ERP fiscal para a operação da empresa.</p></div><div><Link href="/login">Entrar</Link><a href="/guia-implantacao-fiscal.pdf" download>Guia de implantação (PDF)</a><a href="#modulos">Módulos</a></div></div><small>© 2026 JVG Nota Fiscal · Homologação Focus sem valor fiscal. Produção desligada.</small></div></footer>
   </main>;
 }

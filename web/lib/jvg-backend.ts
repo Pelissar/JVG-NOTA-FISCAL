@@ -1,3 +1,4 @@
+import { setupSteps } from "./company-setup";
 import { jvgRuntime } from "./jvg-runtime";
 import type { JvgAuthUser } from "../app/jvg-auth";
 import { fiscalMissing } from "./fiscal-company";
@@ -56,18 +57,18 @@ export async function getPlatformRole(user: JvgAuthUser): Promise<"platform_admi
 
 export async function getSiteAccount(user: JvgAuthUser): Promise<SiteAccount | null> {
   const result = await dbRequest<SiteAccount[]>(
-    `/rest/v1/jvg_company_memberships?user_id=${filterEq(user.userId)}&active=eq.true&select=tenant_id,company_id,role&order=created_at.asc&limit=1`,
+    `/rest/v1/jvg_company_memberships?user_id=${filterEq(user.userId)}&active=eq.true&select=tenant_id,company_id,role&order=created_at.asc,company_id.asc&limit=1`,
   );
   return result[0] ?? null;
 }
 
-export async function ensureSiteAccount(user: JvgAuthUser, companyName: string): Promise<SiteAccount> {
-  const list = await dbRequest<SiteAccount[]>("/rest/v1/rpc/jvg_register_authenticated_pilot", {
+export async function ensureSiteAccount(user: JvgAuthUser, companyName: string, regime: string, documents: string[]): Promise<SiteAccount> {
+  const list = await dbRequest<SiteAccount[]>("/rest/v1/rpc/jvg_register_company", {
     method: "POST",
     body: JSON.stringify({
       p_user_id: user.userId,
       p_email: user.email,
-      p_company_name: companyName,
+      p_company_name: companyName, p_tax_regime: regime, p_documents: documents,
     }),
   });
   if (!list[0]) throw new JvgBackendError("A empresa não pôde ser criada.");
@@ -76,12 +77,12 @@ export async function ensureSiteAccount(user: JvgAuthUser, companyName: string):
 
 export async function getCompany(account: SiteAccount): Promise<(Record<string, unknown> & { fiscal_missing: string[]; fiscal_profile_complete: boolean }) | null> {
   const rows = await dbRequest<Array<Record<string, unknown>>>(
-    `/rest/v1/jvg_companies?tenant_id=${filterEq(account.tenant_id)}&id=${filterEq(account.company_id)}&select=id,legal_name,trade_name,cnpj,state_registration,municipal_registration,tax_regime,status,address,cnae,fiscal_email,fiscal_phone,nfe_series_homologacao,nfe_next_number_homologacao&limit=1`,
+    `/rest/v1/jvg_companies?tenant_id=${filterEq(account.tenant_id)}&id=${filterEq(account.company_id)}&select=id,legal_name,trade_name,cnpj,state_registration,municipal_registration,tax_regime,fiscal_documents,status,address,cnae,fiscal_email,fiscal_phone,nfe_series_homologacao,nfe_next_number_homologacao&limit=1`,
   );
   const company = rows[0];
   if (!company) return null;
   const missing = fiscalMissing(company);
-  return { ...company, fiscal_missing: missing, fiscal_profile_complete: missing.length === 0 };
+  return { ...company, setup_steps: setupSteps(company), fiscal_missing: missing, fiscal_profile_complete: missing.length === 0 };
 }
 
 export function apiJson(data: unknown, status = 200): Response {
