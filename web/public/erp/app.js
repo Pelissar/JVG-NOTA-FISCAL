@@ -12,7 +12,7 @@
   function h(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function ico(name){return '<svg aria-hidden="true"><use href="#i-'+name+'"></use></svg>';}
   function money(n){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);}
-  function num(n){return new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(Number(n)||0);}
+  function num(n){return new Intl.NumberFormat('pt-BR',{maximumFractionDigits:4}).format(Number(n)||0);}
   function dateStr(d){return new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(d));}
   function badge(active){return '<span class="badge '+(active?'green':'gray')+'">'+(active?'Ativo':'Inativo')+'</span>';}
   function btn(text,action,primary){return '<button class="btn '+(primary?'primary':'')+'" data-action="'+h(action)+'">'+(primary?ico('plus'):'')+h(text)+'</button>';}
@@ -31,18 +31,23 @@
   function matches(row,keys){var hay=keys.map(function(k){return String(row[k]||'');}).join(' ').toLowerCase();return hay.indexOf(query.toLowerCase())!==-1 &&(filter==='all'||(filter==='active'?row.active:!row.active));}
   function dashboard(){
     var totalStock=state.products.reduce(function(s,p){return s+Number(p.stock||0);},0);
-    var low=state.products.filter(function(p){return p.active&&Number(p.stock)<=10;}).length;
     var valuation=state.products.reduce(function(s,p){return s+Number(p.stock||0)*Number(p.cost||0);},0);
     var recent=[].concat(state.movements.map(function(m){return {title:'Estoque '+(m.delta>0?'adicionado: ':'reduzido: ')+(state.products.find(function(p){return p.id===m.productId;})||{}).name,at:m.at,icon:'warehouse'};})).sort(function(a,b){return new Date(b.at)-new Date(a.at);}).slice(0,4);
     var quick=[['Cadastrar produto','SKU, preço e dados fiscais','box','new-product'],['Novo cliente','Dados de contato','users','new-client'],['Nova venda','Pedido com baixa de estoque','cash','goto-sales'],['Ver estoque','Saldo por produto','warehouse','goto-inventory'],['Notas fiscais','NF-e em homologação','receipt','goto-fiscal'],['Relatórios','Resumo da operação','chart','goto-reports']];
-    var modules=[['Produtos','Cadastro fiscal','box','products'],['Clientes','Destinatários','users','clients'],['Estoque','Saldos e ajustes','warehouse','inventory'],['Notas fiscais','NF-e modelo 55','receipt','fiscal'],['Vendas','Pedidos confirmados','cash','finance']];
+    var modules=[['Produtos','Cadastro fiscal','box','products'],['Clientes','Destinatários','users','clients'],['Estoque','Saldos e ajustes','warehouse','inventory'],['Notas fiscais','NF-e modelo 55','receipt','fiscal'],['Vendas','Pedidos confirmados','cash','sales']];
     var notes=(state.notes||[]);
     var authorized=notes.filter(function(n){return n.status==='authorized';}).length;
     return heading('Painel da empresa','Cadastros, estoque, vendas e NF-e de homologação no mesmo lugar.')+banner()+
       '<div class="stats-grid">'+stat('Produtos',state.products.length,'box','','Itens no catálogo')+stat('Clientes',state.clients.length,'users','blue','Destinatários')+stat('NF-e',notes.length,'receipt','',authorized+' autorizada(s) em homologação')+stat('Vendas',(state.sales||[]).length,'cash','amber','Pedidos confirmados')+'</div>'+
-      '<div class="panel-grid"><section class="panel"><div class="panel-head"><div><h2>Acesso rápido</h2><p>Comece pelos cadastros essenciais do sistema</p></div></div><div class="panel-body"><div class="quick-grid">'+quick.map(function(x){return '<button class="quick-card" data-action="'+x[3]+'"><span class="quick-icon">'+ico(x[2])+'</span><strong>'+x[0]+'</strong><small>'+x[1]+'</small></button>';}).join('')+'</div></div></section>'+
+      '<div class="panel-grid"><section class="panel"><div class="panel-head"><div><h2>Acesso rápido</h2><p>Comece pelos cadastros essenciais do sistema</p></div></div><div class="panel-body"><div class="quick-grid">'+quick.map(function(x){
+        var inner='<span class="quick-icon">'+ico(x[2])+'</span><strong>'+x[0]+'</strong><small>'+x[1]+'</small>';
+        return x[3]==='goto-sales'?'<a class="quick-card" href="/erp/sales.html">'+inner+'</a>':'<button class="quick-card" data-action="'+x[3]+'">'+inner+'</button>';
+      }).join('')+'</div></div></section>'+
       '<section class="panel"><div class="panel-head"><div><h2>Atividades recentes</h2><p>Movimentações registradas no banco</p></div><button data-view="inventory">Ver estoque</button></div><div class="panel-body"><div class="timeline">'+(recent.length?recent.map(function(x){return '<div class="timeline-row"><span class="timeline-dot">'+ico(x.icon)+'</span><div class="timeline-info"><strong>'+h(x.title)+'</strong><small>'+dateStr(x.at)+'</small></div></div>';}).join(''):'<div class="empty-mini">Nenhuma movimentação registrada ainda. Cadastre ou ajuste itens para começar.</div>')+'</div></div></section></div>'+
-      '<div class="section-row"><h2 class="section-title">Módulos</h2><span class="small-note">'+num(totalStock)+' un. em estoque · custo '+money(valuation)+'</span></div><div class="module-grid">'+modules.map(function(x){return '<button class="module-card" data-view="'+x[3]+'">'+ico(x[2])+'<strong>'+x[0]+'</strong><small>'+x[1]+'</small></button>';}).join('')+'</div>';
+      '<div class="section-row"><h2 class="section-title">Módulos</h2><span class="small-note">'+num(totalStock)+' un. em estoque · custo '+money(valuation)+'</span></div><div class="module-grid">'+modules.map(function(x){
+        var inner=ico(x[2])+'<strong>'+x[0]+'</strong><small>'+x[1]+'</small>';
+        return x[3]==='sales'?'<a class="module-card" href="/erp/sales.html">'+inner+'</a>':'<button class="module-card" data-view="'+x[3]+'">'+inner+'</button>';
+      }).join('')+'</div>';
   }
   function products(){
     var rows=state.products.filter(function(p){return matches(p,['sku','name','category','ncm','gtin']);});
@@ -73,15 +78,12 @@
   }
   function fiscal(){
     var rows=(state.notes||[]).filter(function(n){return String(n.recipientName||'').toLowerCase().indexOf(query.toLowerCase())!==-1;});
-    var body=rows.length?'<div class="table-wrap"><table><thead><tr><th>Destinatário</th><th>Emissão</th><th>Itens</th><th>Valor</th><th>Situação</th><th class="text-right">Ação</th></tr></thead><tbody>'+rows.map(function(n){return '<tr><td><strong>'+h(n.recipientName)+'</strong></td><td>'+dateStr(n.createdAt)+'</td><td>'+h(n.itemsCount)+'</td><td class="inline-price">'+money(Number(n.totalCents||0)/100)+'</td><td>'+noteBadge(n.status)+'</td><td class="text-right"><a class="btn sm" href="/erp/nfe-drafts.html">Abrir</a></td></tr>';}).join('')+'</tbody></table></div>':empty('receipt','Nenhuma NF-e ainda','Cadastre cliente e produto, depois monte a primeira nota em homologação.','goto-fiscal','');
+    var body=rows.length?'<div class="table-wrap"><table><thead><tr><th>Destinatário</th><th>Emissão</th><th>Itens</th><th>Valor</th><th>Situação</th><th class="text-right">Ação</th></tr></thead><tbody>'+rows.map(function(n){return '<tr><td><strong>'+h(n.recipientName)+'</strong></td><td>'+dateStr(n.createdAt)+'</td><td>'+h(n.itemsCount)+'</td><td class="inline-price">'+money(Number(n.totalCents||0)/100)+'</td><td>'+noteBadge(n.status)+'</td><td class="text-right"><a class="btn sm" href="/erp/nfe-drafts.html?id='+encodeURIComponent(n.id)+'">Abrir</a></td></tr>';}).join('')+'</tbody></table></div>':empty('receipt','Nenhuma NF-e ainda','Cadastre cliente e produto, depois monte a primeira nota em homologação.','goto-fiscal','');
     var emptyAction='<div class="empty-state"><div class="empty-icon">'+ico('receipt')+'</div><h3>Nenhuma NF-e ainda</h3><p>Cadastre cliente e produto e monte a primeira nota em homologação.</p><a class="btn primary" href="/erp/nfe-drafts.html">Nova NF-e</a></div>';
     if(!rows.length) body=emptyAction;
     return heading('Notas fiscais','NF-e modelo 55. A transmissão é de homologação, pela Focus, e não tem valor fiscal.')+banner()+
       '<div class="heading-actions" style="margin:-8px 0 18px"><a class="btn primary" href="/erp/nfe-drafts.html">'+ico('plus')+' Nova NF-e</a><a class="btn" href="/erp/tax-profiles.html">Perfis tributários</a><a class="btn" href="/erp/cfop.html">Tabela CFOP</a></div>'+
       '<section class="table-panel">'+body+'<div class="table-summary"><span>'+rows.length+' nota(s)</span><span>Homologação · sem valor fiscal</span></div></section>';
-  }
-  function simpleSoon(title,subtitle,icon,features){
-    return heading(title,subtitle)+banner()+'<section class="panel wide-info"><div class="panel-body">'+empty(icon,'Módulo preparado para as próximas etapas','A navegação e a arquitetura deste módulo estão previstas. Ainda não há operação real nesta primeira versão.')+'<div class="info-list">'+features.map(function(x){return '<div class="info-row"><span>'+h(x[0])+'</span><strong>'+h(x[1])+'</strong></div>';}).join('')+'</div></div></section>';
   }
   function reports(){
     var stockValue=state.products.reduce(function(sum,p){return sum+Number(p.stock)*Number(p.cost);},0);
@@ -98,7 +100,7 @@
     return heading('Configurações','Sua conta, empresa piloto e configurações fiscais seguras.')+banner()+
       '<div class="settings-grid"><section class="panel wide-info"><div class="panel-head"><div><h2>Cadastro fiscal do emitente</h2><p>Dados da empresa para preparar a NF-e em homologação</p></div></div><div class="panel-body"><div class="info-list">'+items.map(function(x){return '<div class="info-row"><span>'+h(x[0])+'</span><strong>'+h(x[1])+'</strong></div>';}).join('')+'</div>'+
       (ready&&missing.length?'<p class="small-note" style="margin-top:16px">Preencha: '+missing.map(h).join(', ')+'.</p>':ready?'<p class="small-note" style="margin-top:16px">Dados preenchidos. Ainda é obrigatória a conferência com o contador e a validação do credenciamento fiscal antes de emitir.</p>':'')+
-      '<div class="heading-actions" style="margin-top:24px">'+action+'<button class="btn" data-action="logout">Sair da conta</button></div>'+
+      '<div class="heading-actions" style="margin-top:24px">'+action+'<a class="btn" href="/logout">Sair da conta</a></div>'+
       '<p class="small-note" style="margin-top:16px">Credenciais de autorização fiscal e certificado A1 não são solicitados nesta página. Os segredos técnicos devem ser configurados apenas no servidor privado.</p></div></section></div>';
   }
   function render(){
@@ -109,6 +111,12 @@
     if(view==='finance')content.innerHTML=finance();
     else if(view==='transport')content.innerHTML=transport();
     else content.innerHTML=(views[view]||dashboard)();
+    if (state.canWrite === false) {
+      content.querySelectorAll('[data-action^="new-"], [data-action^="edit-"], [data-action^="remove-"], [data-action="adjust-stock"], [data-action="configure-company"]').forEach(function (button) {
+        button.disabled = true;
+        button.title = 'Perfil de consulta';
+      });
+    }
     var search=document.getElementById('globalSearch');search.value=query;
   }
   function finance(){
@@ -129,11 +137,11 @@
       '<div class="info-row"><span>MDF-e</span><strong>Fora desta versão</strong></div>'+
       '</div><p class="small-note" style="margin-top:16px">A nota de produto sai sem frete. Quando houver entrega por conta do emitente, o frete entra numa próxima versão da NF-e.</p><div class="heading-actions" style="margin-top:16px"><a class="btn primary" href="/erp/nfe-drafts.html">Abrir NF-e</a></div></div></section>';
   }
-  function setView(next){if(!labels[next])return;view=next;query='';filter='all';document.getElementById('sidebar').classList.remove('open');document.getElementById('mobileBackdrop').classList.remove('active');render();document.querySelector('.main-column').scrollTop=0;}
+  function setView(next, searchText){if(!labels[next])return;view=next;query=searchText||'';filter='all';closeSidebar();render();document.querySelector('.main-column').scrollTop=0;}
   function field(name,label,value,extra,full,help){return '<div class="field '+(full?'full':'')+'"><label for="f-'+h(name)+'">'+h(label)+'</label><input id="f-'+h(name)+'" name="'+h(name)+'" value="'+h(value==null?'':value)+'" '+(extra||'')+'>'+(help?'<small>'+h(help)+'</small>':'')+'</div>';}
   function lookupField(name,label,value,extra,kind,full){return '<div class="field '+(full?'full':'')+'"><label for="f-'+h(name)+'">'+h(label)+'</label><div class="input-action"><input id="f-'+h(name)+'" name="'+h(name)+'" value="'+h(value==null?'':value)+'" '+extra+'><button class="btn ghost lookup-btn" type="button" data-action="lookup-'+kind+'">Consultar</button></div></div>';}
   function select(name,label,options,value){return '<div class="field"><label for="f-'+h(name)+'">'+h(label)+'</label><select id="f-'+h(name)+'" name="'+h(name)+'">'+options.map(function(o){return '<option value="'+h(o[0])+'" '+(String(value)===String(o[0])?'selected':'')+'>'+h(o[1])+'</option>';}).join('')+'</select></div>';}
-  function productForm(p){return field('sku','Código interno (SKU) *',p.sku,'required maxlength="40"',false)+field('name','Descrição do produto *',p.name,'required maxlength="160"',false)+field('category','Categoria',p.category,'maxlength="80"',false)+select('unit','Unidade',[['UN','Unidade (UN)'],['KG','Quilograma (KG)'],['M','Metro (M)'],['L','Litro (L)'],['CX','Caixa (CX)'],['PAR','Par (PAR)'],['PCT','Pacote (PCT)']],p.unit||'UN')+field('ncm','NCM',p.ncm,'inputmode="numeric" maxlength="8" pattern="[0-9]{8}"',false,'8 dígitos; confira com seu contador.')+field('cest','CEST (quando aplicável)',p.cest,'maxlength="12"',false)+field('defaultCfop','CFOP sugerido (opcional)',p.defaultCfop,'maxlength="4" inputmode="numeric" pattern="[0-9]{4}" list="productCfopOptions"',false,'Sugestão para rascunhos: depende da operação, UF e regime. Consulte seu contador.')+select('taxProfileId','Perfil tributário (NF-e)',[['','Nenhum perfil selecionado']],p.taxProfileId||'')+field('gtin','EAN / GTIN',p.gtin||'SEM GTIN','maxlength="14"',false,'Informe SEM GTIN quando não houver código.')+select('origin','Origem da mercadoria',[['0','0 · Nacional'],['1','1 · Estrangeira direta'],['2','2 · Estrangeira mercado interno'],['3','3 · Nacional > 40% importação'],['4','4 · Nacional processos básicos'],['5','5 · Nacional ≤ 40% importação'],['6','6 · Estrangeira sem similar'],['7','7 · Estrangeira mercado interno sem similar'],['8','8 · Nacional > 70% importação']],p.origin||'0')+field('cost','Preço de custo (R$)',p.cost,'type="number" min="0" step="0.01"',false)+field('price','Preço de venda (R$) *',p.price,'required type="number" min="0" step="0.01"',false)+field('stock','Saldo inicial',p.stock,'type="number" min="0" step="0.001"',false)+select('active','Situação',[['true','Ativo'],['false','Inativo']],p.active!==false?'true':'false');}
+  function productForm(p){return field('sku','Código interno (SKU) *',p.sku,'required maxlength="40"',false)+field('name','Descrição do produto *',p.name,'required maxlength="160"',false)+field('category','Categoria',p.category,'maxlength="80"',false)+select('unit','Unidade',[['UN','Unidade (UN)'],['KG','Quilograma (KG)'],['M','Metro (M)'],['L','Litro (L)'],['CX','Caixa (CX)'],['PAR','Par (PAR)'],['PCT','Pacote (PCT)']],p.unit||'UN')+field('ncm','NCM',p.ncm,'inputmode="numeric" maxlength="8" pattern="[0-9]{8}"',false,'8 dígitos; confira com seu contador.')+field('cest','CEST (quando aplicável)',p.cest,'maxlength="12"',false)+field('defaultCfop','CFOP sugerido (opcional)',p.defaultCfop,'maxlength="4" inputmode="numeric" pattern="[0-9]{4}" list="productCfopOptions"',false,'Sugestão para rascunhos: depende da operação, UF e regime. Consulte seu contador.')+select('taxProfileId','Perfil tributário (NF-e)',[['','Nenhum perfil selecionado']],p.taxProfileId||'')+field('gtin','EAN / GTIN',p.gtin||'SEM GTIN','maxlength="14"',false,'Informe SEM GTIN quando não houver código.')+select('origin','Origem da mercadoria',[['0','0 · Nacional'],['1','1 · Estrangeira direta'],['2','2 · Estrangeira mercado interno'],['3','3 · Nacional > 40% importação'],['4','4 · Nacional processos básicos'],['5','5 · Nacional ≤ 40% importação'],['6','6 · Estrangeira sem similar'],['7','7 · Estrangeira mercado interno sem similar'],['8','8 · Nacional > 70% importação']],p.origin||'0')+field('cost','Preço de custo (R$)',p.cost,'type="number" min="0" step="0.01"',false)+field('price','Preço de venda (R$) *',p.price,'required type="number" min="0" step="0.01"',false)+(p.id?'':field('stock','Saldo inicial',p.stock,'type="number" min="0" step="0.001"',false))+select('active','Situação',[['true','Ativo'],['false','Inativo']],p.active!==false?'true':'false');}
   function clientForm(p){return field('name','Nome / razão social *',p.name,'required maxlength="160"',true)+
     select('type','Tipo',[['PJ','Pessoa jurídica'],['PF','Pessoa física'],['EXT','Estrangeiro']],p.type||'PJ')+
     lookupField('document','CPF / CNPJ (consulta para PJ)',p.document,'maxlength="18"','cnpj',false)+
@@ -202,7 +210,7 @@
           try{
             var address=await callApi('/api/lookup?type=cep&value='+data.postalCode);
             if(form.isConnected)fillAddress(form,address);
-          }catch(e){/* CNPJ valido mesmo que a consulta complementar do CEP falhe. */}
+          }catch{/* CNPJ valido mesmo que a consulta complementar do CEP falhe. */}
         }
       }
       if(form.isConnected)toast('Dados sugeridos por '+data.source+'. Confira antes de salvar.');
@@ -212,9 +220,9 @@
   async function refreshCloud(){
     var data=await callApi('/api/records');
     var notes=[],sales=[];
-    try{var nfe=await callApi('/api/fiscal/nfe-drafts');notes=nfe.drafts||[];}catch(e){notes=[];}
-    try{var sold=await callApi('/api/sales');sales=sold.sales||[];}catch(e){sales=[];}
-    state={products:data.products||[],clients:data.clients||[],services:data.services||[],movements:data.movements||[],notes:notes,sales:sales,companyName:data.companyName||'Minha empresa'};
+    try{var nfe=await callApi('/api/fiscal/nfe-drafts');notes=nfe.drafts||[];}catch{notes=[];}
+    try{var sold=await callApi('/api/sales');sales=sold.sales||[];}catch{sales=[];}
+    state={canWrite:data.canWrite,products:data.products||[],clients:data.clients||[],services:data.services||[],movements:data.movements||[],notes:notes,sales:sales,companyName:data.companyName||'Minha empresa'};
     render();
   }
   var checkingConnection=false;
@@ -298,7 +306,7 @@
       if(!field)return;
       (response.records||[]).forEach(function(profile){var opt=document.createElement('option');opt.value=profile.id;opt.textContent=profile.name+' · pendente de revisão';field.appendChild(opt);});
       field.value=selected||'';
-    }catch(error){toast('Perfis tributários indisponíveis no momento.','error');}
+    }catch{toast('Perfis tributários indisponíveis no momento.','error');}
   }
   var productCfopOptionsLoaded=false;
   async function loadProductCfopOptions(){
@@ -310,7 +318,7 @@
       datalist.replaceChildren();
       (response.records||[]).forEach(function(cfop){var item=document.createElement('option');item.value=cfop.code;item.label=cfop.customLabel||cfop.title;datalist.append(item);});
       productCfopOptionsLoaded=true;
-    }catch(error){/* O código pode ser digitado; o servidor valida contra o catálogo. */}
+    }catch{/* O código pode ser digitado; o servidor valida contra o catálogo. */}
   }
   function closeModal(){modalRoot.innerHTML='';}
   function toast(msg,kind){var el=document.createElement('div');el.className='toast '+(kind||'');el.innerHTML=ico(kind==='error'?'x':'check')+'<span>'+h(msg)+'</span>';toastRoot.appendChild(el);setTimeout(function(){el.remove();},3800);}
@@ -364,8 +372,12 @@
     var data=Object.fromEntries(new FormData(form).entries()),delta=Number(data.delta);
     if(!Number.isFinite(delta)||delta===0){toast('Informe uma quantidade diferente de zero.','error');return;}
     if(Number(p.stock)+delta<0){toast('O saldo não pode ficar negativo.','error');return;}
+    if(form.dataset.saving)return;
+    form.dataset.saving='true';
+    var submit=form.querySelector('[type=submit]');submit.disabled=true;
     try{await callApi('/api/stock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:p.id,delta:delta,reason:data.reason})});closeModal();await refreshCloud();toast('Estoque atualizado no Supabase.');}
     catch(error){toast(error.message,'error');}
+    finally{delete form.dataset.saving;submit.disabled=false;}
   }
   function exportCsv(kind){
     if(cloud.status!=='ready'){toast('Conecte ao banco antes de exportar.','error');return;}
@@ -382,18 +394,16 @@
     if(a==='lookup-cep'||a==='lookup-cnpj'){lookupRegistration(b,a.substring(7));return;}
     if(a==='configure-company'){openCompanyEditor();return;}
     if(a==='check-connection'){checkConnection();return;}
-    if(a==='logout'){window.location.assign('/logout');return;}
     if(a.indexOf('new-')===0){openEditor(a.substring(4));return;}
     if(a.indexOf('edit-')===0){openEditor(a.substring(5),recordId);return;}
     if(a.indexOf('remove-')===0){removeRecord(a.substring(7),recordId);return;}
     if(a.indexOf('export-')===0){exportCsv(a.substring(7));return;}
     if(a==='adjust-stock'){adjustStock(recordId);return;}
-    if(a==='goto-sales'){window.location.assign('/erp/sales.html');return;}
     if(a.indexOf('goto-')===0){setView(a.substring(5));return;}
   });
   document.addEventListener('submit',function(e){if(e.target.id==='recordForm'){e.preventDefault();saveRecord(e.target);}if(e.target.id==='stockForm'){e.preventDefault();saveStock(e.target);}if(e.target.id==='companyForm'){e.preventDefault();saveCompany(e.target);}});
   document.addEventListener('input',function(e){
-    if(e.target.id==='globalSearch'){query=e.target.value;if(view==='dashboard')setView('products');else render();return;}
+    if(e.target.id==='globalSearch'){query=e.target.value;if(view==='dashboard')setView('products',query);else render();return;}
     if(e.target.hasAttribute('data-search-input')){query=e.target.value;var pos=e.target.selectionStart;render();var next=document.querySelector('[data-search-input]');if(next){next.focus();next.setSelectionRange(pos,pos);}}
   });
   document.addEventListener('change',function(e){if(e.target.hasAttribute('data-filter')){filter=e.target.value;render();}});

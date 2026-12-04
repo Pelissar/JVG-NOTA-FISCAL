@@ -41,7 +41,7 @@ export default function Home() {
             <aside className={styles.previewSide}><b>▦ &nbsp; Visão geral</b><span>⬡ &nbsp; Produtos</span><span>◉ &nbsp; Clientes</span><span>▤ &nbsp; Notas fiscais</span><span>⌁ &nbsp; Estoque</span><span>◫ &nbsp; Relatórios</span></aside>
             <div className={styles.previewContent}><small className={styles.previewCaption}>VISÃO GERAL <em>AMBIENTE PILOTO</em></small><h3>Seu negócio em um só lugar ✦</h3>
               <div className={styles.stats}><div><small>Produtos</small><strong>SKU</strong><span>Cadastro fiscal</span></div><div><small>Clientes</small><strong>CPF/CNPJ</strong><span>Dados reais</span></div><div><small>Serviços</small><strong>NBS</strong><span>Catálogo</span></div></div>
-              <div className={styles.chart}><div><b>Fluxo de trabalho</b><small>Estrutura do produto</small></div><div className={styles.workflow}><span>Cadastros</span><span>Estoque</span><span>Rascunho fiscal</span></div><div className={styles.axis}><span>Sem dados demonstrativos</span><span>Emissão em homologação pendente</span></div></div>
+              <div className={styles.chart}><div><b>Fluxo de trabalho</b><small>Estrutura do produto</small></div><div className={styles.workflow}><span>Cadastros</span><span>Estoque</span><span>Rascunho fiscal</span></div><div className={styles.axis}><span>Sem dados demonstrativos</span><span>NF-e de teste pela Focus</span></div></div>
             </div>
           </div>
         </div>
@@ -58,7 +58,7 @@ export default function Home() {
 
     <section className={styles.darkSection} id="modulos"><div className={styles.container}>
       <div className={styles.modelsIntro}><div><small className={styles.kicker}>CENTRAL FISCAL</small><h2>NF-e modelo 55.<br/><em>No fluxo da operação.</em></h2></div><p>Cadastro, estoque, venda e nota no mesmo painel. A transmissão atual é de homologação, pela Focus, e não gera documento com valor fiscal.</p></div>
-      <div className={styles.models}>{models.map(m=><article key={m.name} className={styles.model}><div className={styles.modelTop}><span>↗</span><small>{m.number}</small></div><h3>{m.name}</h3><p>{m.description}</p><div>Integração planejada <span>○</span></div></article>)}</div>
+      <div className={styles.models}>{models.map(m=><article key={m.name} className={styles.model}><div className={styles.modelTop}><span>↗</span><small>{m.number}</small></div><h3>{m.name}</h3><p>{m.description}</p><div>{m.name === "NF-e" ? "Disponível em homologação" : "Integração planejada"} <span aria-hidden="true">{m.name === "NF-e" ? "●" : "○"}</span></div></article>)}</div>
     </div></section>
 
     <section className={styles.journey} id="jornada"><div className={styles.container}><div className={styles.journeyGrid}>

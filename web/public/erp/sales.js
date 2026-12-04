@@ -1,13 +1,17 @@
+import { saleLineCents, decimalAmount } from './sale-total.mjs';
+
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const money = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n);
-  const notice = message => { $('notice').textContent = message; };
+  const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const money = value => currency.format(value);
+  const notice = (message, kind = '') => { $('notice').textContent = message; $('notice').className = ('notice ' + kind).trim(); };
   let products = [], services = [], busy = false, loaded = false, writable = false;
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function request(url, init) {
     const response = await fetch(url,{credentials:'same-origin',cache:'no-store',...init});
     const data = await response.json().catch(()=>({}));
+    if (response.status === 401) window.location.replace('/login');
     if(!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
     return data;
   }
@@ -16,7 +20,6 @@
     if(document.querySelectorAll('.sale-row').length>=100){notice('Limite de 100 itens por venda.');return;}
     const row = document.createElement('div');
     row.className = 'sale-row';
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;align-items:end';
     const options = [
       ...products.filter(x=>x.active).map(x=>({kind:'product',...x})),
       ...services.filter(x=>x.active).map(x=>({kind:'service',...x}))
@@ -33,8 +36,11 @@
   }
   function recalculate() {
     const rows=[...document.querySelectorAll('.sale-row')];
-    const total=rows.reduce((sum,row)=>sum+(Number(row.querySelector('.quantity').value)||0)*(Number(row.querySelector('.price').value)||0),0);
-    $('total').textContent='Total: '+money(total);
+    const cents = rows.reduce((sum, row) => sum + saleLineCents(
+      Number(row.querySelector('.quantity').value), Number(row.querySelector('.price').value)
+    ), 0n);
+    $('total').textContent = money(decimalAmount(cents));
+    $('saleFields').disabled = !loaded || !writable || busy;
     $('addItem').disabled=busy||!loaded||!writable||rows.length>=100;
     $('submit').disabled=!loaded||!writable||busy||!rows.length||rows.some(row=>!row.querySelector('.item').value||!(Number(row.querySelector('.quantity').value)>0)||row.querySelector('.price').value===''||Number(row.querySelector('.price').value)<0);
   }
@@ -42,7 +48,7 @@
     const data=await request('/api/sales');
     const sales=Array.isArray(data.sales)?data.sales:[];
     $('sales').innerHTML=sales.length?'<table><thead><tr><th>Data</th><th>Situação</th><th>Total</th></tr></thead><tbody>'+
-      sales.map(x=>'<tr><td>'+safe(new Date(x.created_at).toLocaleString('pt-BR'))+'</td><td>'+safe(x.status)+'</td><td>'+safe(money(x.total))+'</td></tr>').join('')+'</tbody></table>':'Nenhuma venda registrada.';
+      sales.map(x=>'<tr><td>'+safe(new Date(x.created_at).toLocaleString('pt-BR'))+'</td><td>'+safe(({confirmed:'Confirmada',draft:'Rascunho',cancelled:'Cancelada',invoiced:'Faturada'})[x.status] || x.status)+'</td><td>'+safe(money(x.total))+'</td></tr>').join('')+'</tbody></table>':'Nenhuma venda registrada.';
   }
   async function start() {
     try {
@@ -51,8 +57,15 @@
       services=Array.isArray(data.services)?data.services:[];
       const clients=Array.isArray(data.clients)?data.clients:[];
       $('customer').innerHTML='<option value="">Consumidor não identificado</option>'+clients.filter(x=>x.active).map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join('');
-      addItem();await loadSales();loaded=true;writable=true;recalculate();notice('Dados carregados da empresa conectada.');
-    } catch(error) {loaded=false;notice(error.message);$('submit').disabled=true;$('addItem').disabled=true;}
+      const hasItems = products.some(p => p.active) || services.some(s => s.active);
+      writable = data.canWrite === true && hasItems;
+      loaded = true;
+      addItem();
+      recalculate();
+      notice(!data.canWrite ? 'Seu perfil permite consultar as vendas.' : hasItems ?
+        'Selecione os itens e confira o total antes de confirmar.' : 'Cadastre um produto ou serviço ativo para registrar uma venda.');
+      try { await loadSales(); } catch (error) { $('sales').textContent = 'Histórico indisponível. ' + error.message; }
+    } catch(error) {loaded=false;notice(error.message, 'error');$('sales').textContent='Histórico indisponível.';$('submit').disabled=true;$('addItem').disabled=true;}
   }
   $('addItem').addEventListener('click',addItem);
   $('saleForm').addEventListener('submit',async event=>{
@@ -77,8 +90,8 @@
       // Uma falha de rede pode ocorrer depois da confirmação no servidor.
       // Não permitir reenvio sem consulta ao histórico.
       writable=false;
-      notice(error.message+' Verifique o histórico e atualize a página antes de tentar novamente, para evitar venda duplicada.');
-      try { await loadSales(); } catch (_) { /* histórico indisponível */ }
+      notice(error.message+' Verifique o histórico e atualize a página antes de tentar novamente, para evitar venda duplicada.', 'error');
+      try { await loadSales(); } catch { $('sales').textContent = 'Histórico indisponível.'; }
     }finally{busy=false;recalculate();}
   });
   start();

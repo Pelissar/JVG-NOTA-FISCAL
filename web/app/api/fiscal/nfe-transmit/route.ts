@@ -4,6 +4,7 @@ import {
 } from "../../../../lib/jvg-backend";
 import { buildFocusNfePayload, emissionBlockers, focusFileUrl } from "../../../../lib/focus/nfe-payload";
 import { focusHomolog, focusMessage } from "../../../../lib/focus/nfe-api";
+import { confirmedCancellation, focusStatus } from "../../../../lib/focus/nfe-result";
 import { focusRuntimeEnv } from "../../../../lib/focus/runtime-env";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +22,6 @@ function saoPauloIso(date = new Date()): string {
   return `${pick("year")}-${pick("month")}-${pick("day")}T${pick("hour")}:${pick("minute")}:${pick("second")}-03:00`;
 }
 
-function dbStatus(focusStatus: string): string {
-  if (focusStatus === "autorizado") return "authorized";
-  if (focusStatus === "erro_autorizacao") return "rejected";
-  if (focusStatus === "cancelado") return "cancelled";
-  if (focusStatus === "denegado") return "denied";
-  return "processing";
-}
-
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return apiJson({ error: "Origem não autorizada." }, 403);
   try {
@@ -43,17 +36,20 @@ export async function POST(request: Request) {
     if (!pilot || pilot !== account.company_id) throw new JvgBackendError("A Focus está habilitada só para a empresa piloto.", 403);
     if (!token) throw new JvgBackendError("Token de homologação da Focus ausente na Netlify.", 503);
 
-    const input = await request.json() as Row;
+    const input = await request.json().catch(() => null) as Row | null;
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new JvgBackendError("Requisição inválida.", 400);
     const id = typeof input.id === "string" ? input.id : "";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
       throw new JvgBackendError("Nota inválida.", 400);
     }
-    const action = input.action === "sync" || input.action === "cancel" ? input.action : "transmit";
+    const action = input.action;
+    if (action !== "sync" && action !== "cancel" && action !== "transmit") throw new JvgBackendError("Ação fiscal inválida.", 400);
     const scope = `tenant_id=${filterEq(account.tenant_id)}&company_id=${filterEq(account.company_id)}&id=${filterEq(id)}&document_type=eq.nfe&environment=eq.homologacao`;
-    const rows = await dbRequest<Row[]>(`/rest/v1/jvg_fiscal_documents?${scope}&select=id,status,focus_reference,fiscal_payload&limit=1`);
+    const rows = await dbRequest<Row[]>(`/rest/v1/jvg_fiscal_documents?${scope}&select=id,status,focus_reference,fiscal_payload,updated_at,authorized_at&limit=1`);
     const note = rows[0];
     if (!note) throw new JvgBackendError("Nota não encontrada nesta empresa.", 404);
 
+    const version = String(note.updated_at);
     const status = String(note.status || "draft");
     const ref = typeof note.focus_reference === "string" && note.focus_reference
       ? note.focus_reference
@@ -67,7 +63,8 @@ export async function POST(request: Request) {
       const result = await focusHomolog(`/v2/nfe/${encodeURIComponent(ref)}`, token, { method: "DELETE", body: { justificativa: reason } });
       const message = focusMessage(result.body);
       if (result.httpStatus >= 400) throw new JvgBackendError(message, result.httpStatus === 401 ? 502 : 422);
-      await save(scope, { status: "cancelled", provider_response: { status: "cancelado", mensagem: message } });
+      if (!confirmedCancellation(result.httpStatus, result.body.status)) throw new JvgBackendError(message, 422);
+      await save(scope, version, { status: "cancelled", provider_response: { status: "cancelado", mensagem: message } });
       return apiJson({ ok: true, status: "cancelled", message });
     }
 
@@ -76,7 +73,7 @@ export async function POST(request: Request) {
       const result = await focusHomolog(`/v2/nfe/${encodeURIComponent(ref)}`, token, { method: "GET" });
       if (result.httpStatus === 404) return apiJson({ ok: false, status, message: "A Focus ainda não encontrou esta nota." }, 404);
       if (result.httpStatus >= 400) throw new JvgBackendError(focusMessage(result.body), 502);
-      const saved = await applyFocus(scope, ref, result.httpStatus, result.body);
+      const saved = await applyFocus(scope, version, ref, result.httpStatus, result.body, false, note);
       return apiJson({ ok: true, ...saved });
     }
 
@@ -88,41 +85,43 @@ export async function POST(request: Request) {
     const blockers = emissionBlockers(company, payload);
     if (blockers.length) return apiJson({ ok: false, status, blockers }, 422);
 
-    await save(scope, { status: "processing", focus_reference: ref, idempotency_key: ref, issued_at: new Date().toISOString() });
     const body = buildFocusNfePayload(company, payload, saoPauloIso());
+    const claimedVersion = await save(scope, version, { status: "processing", focus_reference: ref, idempotency_key: ref, issued_at: new Date().toISOString() });
     const result = await focusHomolog(`/v2/nfe?ref=${encodeURIComponent(ref)}`, token, { method: "POST", body });
-    const saved = await applyFocus(scope, ref, result.httpStatus, result.body);
+    const saved = await applyFocus(scope, claimedVersion, ref, result.httpStatus, result.body, true, note);
     return apiJson({ ok: saved.status === "authorized" || saved.status === "processing", ...saved }, result.httpStatus >= 400 ? 422 : 200);
   } catch (error) {
     return safeError(error);
   }
 }
 
-async function save(scope: string, patch: Row) {
-  await dbRequest(`/rest/v1/jvg_fiscal_documents?${scope}`, {
+async function save(scope: string, version: string, patch: Row) {
+  const rows = await dbRequest<Array<{ updated_at: string }>>(`/rest/v1/jvg_fiscal_documents?${scope}&updated_at=${filterEq(version)}&select=updated_at`, {
     method: "PATCH",
     body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
   });
+  if (!rows.length) throw new JvgBackendError("A situação da nota mudou. Atualize os detalhes.", 409);
+  return rows[0].updated_at;
 }
 
-async function applyFocus(scope: string, ref: string, httpStatus: number, body: Row) {
-  const focusStatus = typeof body.status === "string" ? body.status : "";
-  const status = httpStatus >= 400 && !focusStatus ? "rejected" : dbStatus(focusStatus || "processando_autorizacao");
+async function applyFocus(scope: string, version: string, ref: string, httpStatus: number, body: Row, isSubmission: boolean, note: Row) {
+  const status = focusStatus(httpStatus, body.status, isSubmission);
+  if (!status) throw new JvgBackendError("Não foi possível confirmar a situação na Focus. Consulte a nota novamente.", 502);
   const message = focusMessage(body);
   const number = Number(body.numero);
   const danfeUrl = focusFileUrl(body.caminho_danfe);
   const xmlUrl = focusFileUrl(body.caminho_xml_nota_fiscal);
-  await save(scope, {
+  await save(scope, version, {
     status,
     focus_reference: ref,
     idempotency_key: ref,
-    access_key: typeof body.chave_nfe === "string" ? body.chave_nfe : null,
-    series: body.serie == null ? null : String(body.serie),
-    document_number: Number.isSafeInteger(number) && number > 0 ? number : null,
-    pdf_storage_path: danfeUrl,
-    xml_storage_path: xmlUrl,
-    authorized_at: status === "authorized" ? new Date().toISOString() : null,
-    provider_response: { status: focusStatus || null, mensagem: message, protocolo: body.protocolo ?? body.numero_protocolo ?? null, httpStatus },
+    ...(typeof body.chave_nfe === "string" && { access_key: body.chave_nfe }),
+    ...(body.serie != null && { series: String(body.serie) }),
+    ...(Number.isSafeInteger(number) && number > 0 && { document_number: number }),
+    ...(danfeUrl && { pdf_storage_path: danfeUrl }),
+    ...(xmlUrl && { xml_storage_path: xmlUrl }),
+    ...(status === "authorized" && !note.authorized_at && { authorized_at: new Date().toISOString() }),
+    provider_response: { status: body.status || null, mensagem: message, protocolo: body.protocolo ?? body.numero_protocolo ?? null, httpStatus },
   });
   return {
     status,

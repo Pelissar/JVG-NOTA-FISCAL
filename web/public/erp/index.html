@@ -43,7 +43,7 @@
         <div class="brand-text"><strong>JVG<span>ERP</span></strong><small>Nota Fiscal & Gestão</small></div>
         <button class="sidebar-close" type="button" id="closeMenuBtn" aria-label="Fechar menu">×</button>
       </div>
-      <div class="workspace-switch"><span class="workspace-avatar">JP</span><div><strong>Minha empresa</strong><small>Cadastros da empresa</small></div><span class="switch-chev">⌄</span></div>
+      <div class="workspace-switch"><span class="workspace-avatar" aria-hidden="true"><svg><use href="#i-warehouse"/></svg></span><div><strong>Minha empresa</strong><small>Cadastros da empresa</small></div></div>
       <div class="sidebar-scroll" id="sidebarNavigation">
       <div class="nav-label">MENU PRINCIPAL</div>
       <nav class="side-nav" aria-label="Menu principal">
@@ -68,8 +68,8 @@
     <div class="mobile-backdrop" id="mobileBackdrop"></div>
     <div class="main-column">
       <header class="topbar">
-        <div class="topbar-left"><button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button><div class="breadcrumbs"><span>JVG ERP</span><svg><use href="#i-chevron"/></svg><strong id="breadcrumb">Visão geral</strong></div></div>
-        <div class="topbar-right"><label class="global-search"><svg><use href="#i-search"/></svg><input id="globalSearch" placeholder="Buscar no módulo..." autocomplete="off"><kbd>/</kbd></label><span class="top-pill">HOMOLOGAÇÃO</span><span class="top-avatar" title="Seu perfil">JP</span></div>
+        <div class="topbar-left"><button class="icon-btn mobile-menu" id="menuBtn" aria-expanded="false" aria-controls="sidebar" aria-label="Abrir menu"><svg><use href="#i-menu"/></svg></button><div class="breadcrumbs"><span>JVG ERP</span><svg><use href="#i-chevron"/></svg><strong id="breadcrumb">Visão geral</strong></div></div>
+        <div class="topbar-right"><label class="global-search"><svg><use href="#i-search"/></svg><input id="globalSearch" aria-label="Buscar no módulo" placeholder="Buscar no módulo..." autocomplete="off"><kbd>/</kbd></label><span class="top-pill">HOMOLOGAÇÃO</span><a href="/logout" class="session-exit">Sair</a></div>
       </header>
       <main class="content" id="content" tabindex="-1"></main>
       <footer class="footer"><span>© 2026 JVG Nota Fiscal</span><span>Homologação Focus · sem valor fiscal · produção desligada</span></footer>

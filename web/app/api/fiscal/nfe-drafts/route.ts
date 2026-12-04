@@ -29,6 +29,7 @@ function scope(account: SiteAccount): string {
 }
 
 function transmissionState(account: SiteAccount): { transmissionEnabled: boolean; transmissionNote: string } {
+  if (account.role === "viewer") return { transmissionEnabled: false, transmissionNote: "Seu perfil permite apenas consultar as notas." };
   const pilot = focusRuntimeEnv("JVG_FOCUS_PILOT_COMPANY_ID");
   const token = focusRuntimeEnv("JVG_FOCUS_HOMOLOGACAO_TOKEN");
   if (!pilot || pilot !== account.company_id) {
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return apiJson({ error: "Origem não autorizada." }, 403);
   try {
     const account = await currentAccount();
+    if (account.role === "viewer") throw new JvgBackendError("Seu perfil permite apenas consultar as notas.", 403);
     const raw = await request.text();
     if (raw.length > 32_000) throw new JvgBackendError("Rascunho muito grande.", 413);
     let data: unknown;

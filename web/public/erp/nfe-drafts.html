@@ -2,51 +2,42 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0f2334">
-  <meta name="description" content="Rascunhos de NF-e em homologação no JVG Nota Fiscal.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b3c">
   <title>Notas fiscais · JVG Nota Fiscal</title>
-  <link rel="stylesheet" href="./nfe-drafts.css">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="./operations.css">
   <script defer src="./nfe-drafts.js"></script>
-<style>
-.draft-inspect{display:block;margin-top:10px;border:1px solid #138b75;border-radius:9px;background:#e9f9f3;color:#086f5d;font-weight:700;cursor:pointer;padding:9px 12px;font:inherit;font-size:12px;text-align:left;text-decoration:none}
-.draft-inspect:hover{background:#d4f2e7}.draft-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}.cancel-reason{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #c9d5df;border-radius:9px;font:inherit;font-size:12px}.draft-details{padding:20px;overflow-wrap:anywhere}.draft-details h3,.draft-details h4{margin:10px 0}.draft-details p,.draft-details li{font-size:13px;line-height:1.6}.draft-details ul{padding-left:22px}.draft-details[hidden]{display:none}
-</style>
 </head>
 <body>
-  <header class="topbar">
-    <a href="/erp/index.html" class="brand" aria-label="Voltar ao painel JVG"><span class="brand-mark">J.</span><span><strong>JVG Nota Fiscal</strong><small>ERP · Central fiscal</small></span></a>
-    <div class="header-actions"><span class="environment">HOMOLOGAÇÃO FOCUS</span><a class="back-button" href="/erp/index.html">← Voltar ao painel</a></div>
-  </header>
-  <main class="layout">
-    <div class="page-title"><div><div class="eyebrow">CENTRAL FISCAL / NF-e MODELO 55</div><h1>Notas fiscais</h1><p>Digite a nota, confira os bloqueios e transmita em homologação pela Focus. Documento sem valor fiscal.</p></div><span class="phase">Homologação</span></div>
-    <div id="status" class="notice" role="status">Conectando ao Supabase e carregando seus cadastros...</div>
-    <div class="grid">
-      <section class="panel">
-        <div class="panel-head"><div><h2>Novo rascunho</h2><p>Todos os dados são registrados na empresa autenticada.</p></div><span class="step-tag">01 / PREENCHIMENTO</span></div>
-        <form id="draftForm">
-          <div class="panel-body">
-            <div class="field-grid">
-              <label class="field"><span>Natureza da operação *</span><input name="nature" maxlength="100" minlength="3" placeholder="Ex.: Venda de mercadoria" required></label>
-              <label class="field"><span>Destinatário *</span><select id="recipientId" name="recipientId" required><option value="">Carregando clientes...</option></select></label>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/erp/index.html" class="identity" aria-label="JVG Nota Fiscal, voltar ao painel"><span class="mark" aria-hidden="true">J.</span><span>JVG <b>Nota Fiscal</b></span></a>
+    <nav aria-label="Navegação do ERP"><a href="/erp/index.html">Painel</a><a href="/erp/sales.html">Vendas</a><a href="/erp/nfe-drafts.html" aria-current="page">Notas fiscais</a></nav>
+  </div></header>
+  <main class="workspace">
+    <div class="page-heading"><div class="title-line"><h1>Notas fiscais</h1><span class="environment">Homologação</span></div><p>Prepare a NF-e modelo 55 e acompanhe o retorno da Focus. Os documentos deste ambiente não têm valor fiscal.</p></div>
+    <div id="status" class="notice" role="status">Carregando clientes, produtos e notas…</div>
+    <div class="columns">
+      <section class="card"><div class="card-heading"><h2>Novo rascunho</h2></div>
+        <form id="draftForm"><fieldset id="draftFields" disabled>
+          <div class="card-body">
+            <div class="form-pair">
+              <label>Natureza da operação<input name="nature" maxlength="100" minlength="3" placeholder="Ex.: Venda de mercadoria" required></label>
+              <label>Destinatário<select id="recipientId" name="recipientId" required><option value="">Carregando clientes…</option></select></label>
             </div>
-            <div class="items-heading"><div><h3>Produtos</h3><p>Até 20 itens, com quantidade e preço unitário.</p></div><button type="button" class="add-button" id="addItem">+ Adicionar produto</button></div>
-            <div id="items" class="items" aria-live="polite"></div>
+            <div class="section-heading"><h3>Produtos</h3><button type="button" class="secondary" id="addItem">+ Adicionar produto</button></div>
+            <div id="items" class="items"></div>
             <datalist id="cfopOptions"></datalist>
-            <p class="hint"><a href="/erp/tax-profiles.html" style="color:#0a9574;font-weight:800;text-decoration:underline">Cadastrar perfis tributários da empresa</a>. A classificação vinculada ao produto é registrada no rascunho e comparada aos códigos informados; divergências e falta de revisão geram pendências. Não há cálculo automático de tributos.</p>
-            <p class="hint">O CFOP sugerido pelo produto é preenchido apenas para facilitar o rascunho e pode ser alterado. Confira a operação, a UF e o regime com seu contador. <a href="/erp/cfop.html" style="color:#0a9574;font-weight:800;text-decoration:underline">Consultar tabela oficial CFOP</a>.</p>
-            <div class="summary"><span>Valor comercial estimado</span><strong id="total">R$ 0,00</strong></div>
+            <details class="help"><summary>Como conferir os dados fiscais dos produtos?</summary><p>Confira a operação, a UF e o regime com seu contador. O CFOP sugerido pode ser alterado. As divergências com o perfil tributário ficam registradas como pendências no rascunho.</p><a href="/erp/cfop.html">Consultar tabela CFOP</a> · <a href="/erp/tax-profiles.html">Ver perfis tributários</a></details>
           </div>
-          <div class="form-footer"><p>A transmissão usa o token da Focus só no servidor. Produção continua desligada.</p><button class="save-button" id="saveButton" disabled type="submit">Salvar rascunho NF-e</button></div>
-        </form>
+          <div class="checkout"><div><span>Total comercial estimado</span><strong id="total">R$ 0,00</strong></div><button class="primary" id="saveButton" type="submit" disabled>Salvar rascunho</button></div>
+        </fieldset></form>
       </section>
-      <aside class="side">
-        <section class="panel history"><div class="panel-head"><div><h2>Rascunhos salvos</h2><p>Somente desta empresa e em homologação.</p></div><span class="step-tag">02 / HISTÓRICO</span></div><div class="panel-body"><div id="history" class="history-list"><p>Carregando...</p></div></div></section>
-        <section class="panel draft-details" id="draftDetails" hidden aria-live="polite" aria-label="Detalhes do rascunho"></section>
-        <section class="next-panel"><h3>Como a nota sai</h3><p>Salve o rascunho, abra o detalhe e transmita. A SEFAZ de homologação exige o nome de teste no destinatário. A DANFE aparece quando a nota autorizar.</p><span>Sem valor fiscal</span></section>
+      <aside>
+        <section id="draftDetails" class="card draft-details" tabindex="-1" hidden aria-live="polite" aria-label="Detalhes da nota"></section>
+        <section class="card"><div class="card-heading"><h2>Notas recentes</h2></div><div id="history" class="card-body history-list"><p>Carregando histórico…</p></div></section>
       </aside>
     </div>
   </main>
-  <footer>© 2026 JVG Nota Fiscal · Homologação Focus, sem valor fiscal. Os totais da tela são comerciais.</footer>
 </body>
 </html>
