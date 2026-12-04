@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { filterCfops } from '../public/erp/catalog-search.mjs';
+
 const catalogue = JSON.parse(readFileSync(new URL('../data/cfop-official-2026.json', import.meta.url), 'utf8'));
 const records = catalogue.records;
 const byCode = new Map(records.map((record) => [record.code, record]));
@@ -34,4 +36,22 @@ test('CFOPs comuns existem com título e descrição não adulterados', () => {
 test('arquivo padrão não contém apelidos de empresas ou tokens privados', () => {
   for (const record of records) assert.equal(record.customLabel, undefined);
   assert.equal('token' in catalogue, false);
+});
+
+test('busca numérica de CFOP aceita ponto e ignora referências a outros códigos na descrição', () => {
+  const rows = [...records, { code: '9000', description: 'Ver 5.102 ou 5102' }];
+  for (const term of ['5102', ' 5.102 ']) {
+    assert.deepEqual(filterCfops(rows, term, 'all').map(row => row.code), ['5102']);
+  }
+  assert.deepEqual(filterCfops(rows, '5.102', '6'), []);
+  assert.ok(filterCfops(rows, '5.10', '5').length > 1);
+});
+
+test('busca por nome e apelido ignora acentos, respeita o grupo e acompanha a troca de apelido', () => {
+  const row = { ...byCode.get('5102'), customLabel: 'Expedição Ágil' };
+  assert.deepEqual(filterCfops([row], 'expedicao agil', '5'), [row]);
+  assert.deepEqual(filterCfops([row], 'expedicao', '6'), []);
+  row.customLabel = 'Loja';
+  assert.deepEqual(filterCfops([row], 'expedicao agil', 'all'), []);
+  assert.ok(filterCfops(records, 'devolucao', 'all').length > 0);
 });

@@ -19,3 +19,13 @@ export function catalogRows(records, view, query, status) {
       Boolean(document && normalized(row.document).replace(/[^a-z0-9]/g, '').includes(document));
   });
 }
+
+export function filterCfops(records, query, group) {
+  const term = normalized(query);
+  const code = /^\d(?:\.?\d{0,3})$/.test(term) ? term.replace('.', '') : '';
+  return records.filter(record => {
+    if (group !== 'all' && !record.code.startsWith(group)) return false;
+    if (code) return record.code.startsWith(code);
+    return !term || [record.title, record.description, record.customLabel].some(value => normalized(value).includes(term));
+  });
+}
